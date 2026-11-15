@@ -31,40 +31,54 @@ export default function FaqSection({ siteSettings = {} }) {
     : defaultFaqs;
 
   return (
-    <section className="py-10 md:py-16 bg-white/50 backdrop-blur-xs border-b border-gray-100/60">
+    <section className="py-12 md:py-20 bg-transparent border-b border-gray-100/60">
       <div className="mx-auto max-w-7xl px-4 md:px-6">
-        <div className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-center">
+        <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 items-stretch">
           
-          {/* Left Column (5 Cols): Scaled-Up Prominent Title, Subtitle & Contact Link */}
-          <div className="lg:col-span-5 flex flex-col justify-center space-y-6 sm:space-y-7 text-left">
-            <h2 className="text-4xl sm:text-5xl lg:text-[46px] font-black text-brand-navy tracking-tight leading-[1.12]">
-              {siteSettings.faq_title ? (
-                <span dangerouslySetInnerHTML={{ __html: siteSettings.faq_title }} />
-              ) : (
-                <>
-                  Frequently Asked<br />
-                  <span className="text-brand-blue">Questions</span>
-                </>
-              )}
-            </h2>
+          {/* Left Column (5 Cols): Scaled-Up, Bold & Vertically Distributed Content */}
+          <div className="lg:col-span-5 flex flex-col justify-between py-2 text-left space-y-8">
+            <div className="space-y-6">
+              {/* Optional Pill Badge */}
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-brand-blue/10 text-brand-blue border border-brand-blue/20">
+                Help &amp; Answers
+              </span>
 
-            <p className="text-base sm:text-lg text-gray-600 font-medium leading-relaxed max-w-md">
-              Have more questions? Our team is happy to help.
-            </p>
+              {/* Scaled-Up Prominent Title */}
+              <h2 className="text-4xl sm:text-5xl lg:text-[54px] font-black text-brand-navy tracking-tight leading-[1.12]">
+                {siteSettings.faq_title ? (
+                  <span dangerouslySetInnerHTML={{ __html: siteSettings.faq_title }} />
+                ) : (
+                  <>
+                    Frequently Asked<br />
+                    <span className="text-brand-blue">Questions</span>
+                  </>
+                )}
+              </h2>
 
-            <div>
+              {/* Larger, Clear Subtitle */}
+              <p className="text-base sm:text-xl text-gray-600 font-medium leading-relaxed max-w-lg">
+                Have more questions about our bootcamps, exam pass guarantee, or corporate discounts? Our team is happy to help.
+              </p>
+            </div>
+
+            {/* Prominent, Sized-Up Action Button & Quick Support */}
+            <div className="space-y-4 pt-2">
               <Link
                 href="/contact"
-                className="inline-flex items-center gap-2 text-base sm:text-lg font-black text-brand-blue hover:text-blue-700 hover:gap-3 transition-all duration-200"
+                className="inline-flex items-center justify-center gap-3 px-8 py-4 rounded-2xl bg-brand-blue text-white font-black text-base shadow-lg shadow-blue-500/25 hover:bg-blue-700 hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
               >
                 <span>Contact Us</span>
-                <ArrowRight size={18} className="transition-transform" />
+                <ArrowRight size={20} className="transition-transform group-hover:translate-x-1" />
               </Link>
+              
+              <p className="text-xs sm:text-sm text-gray-500 font-semibold">
+                Available 24/7 for learner support &amp; guidance
+              </p>
             </div>
           </div>
 
           {/* Right Column (7 Cols): Accordion FAQ Items */}
-          <div className="lg:col-span-7 space-y-3 text-left">
+          <div className="lg:col-span-7 flex flex-col justify-center space-y-3.5 text-left">
             {displayFaqs.map((faq, idx) => {
               const isOpen = openIdx === idx;
               return (

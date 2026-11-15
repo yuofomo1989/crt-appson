@@ -44,57 +44,92 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="min-h-screen font-sans relative overflow-x-hidden bg-[#f8fbfe]">
-      {/* ── Ambient Background Layer Inspired by Hero Banner Wave Palette ── */}
-      <div className="absolute inset-0 pointer-events-none select-none overflow-hidden -z-10">
-        {/* Soft Ice Blue Flow from Hero */}
-        <div className="absolute top-0 left-0 right-0 h-[800px] bg-gradient-to-b from-[#eaf4ff] via-[#f1f7fd] to-transparent" />
-        
-        {/* Subtle Warm Amber Glow (Matching Hero Orange Waves) */}
-        <div className="absolute top-[550px] -right-[160px] w-[560px] h-[560px] rounded-full bg-gradient-to-br from-orange-200/25 via-amber-100/20 to-transparent blur-[140px]" />
-        
-        {/* Soft Blue Arc (Matching Hero Blue Waves) */}
-        <div className="absolute top-[1250px] -left-[160px] w-[600px] h-[600px] rounded-full bg-gradient-to-tr from-sky-200/25 via-blue-100/20 to-transparent blur-[150px]" />
-        
-        {/* Gentle Mid-Page Warm Glow */}
-        <div className="absolute top-[2050px] right-[2%] w-[650px] h-[550px] rounded-full bg-gradient-to-bl from-orange-100/20 via-sky-50/20 to-transparent blur-[150px]" />
-        
-        {/* Soft Sky Blue Glow towards Bottom */}
-        <div className="absolute top-[2900px] left-[5%] w-[600px] h-[600px] rounded-full bg-gradient-to-tr from-blue-100/25 via-sky-50/20 to-transparent blur-[150px]" />
+    <div className="min-h-screen font-sans overflow-x-hidden bg-[#f6faff]">
+      <Navbar siteSettings={siteSettings} categories={categories} />
+
+      {/* Themed area: start of theme at top (under Hero), smooth center, end of theme once at bottom of homepage */}
+      <div className="relative isolate bg-[#f6faff]">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none select-none -z-10 overflow-hidden"
+        >
+          {/* 1. Start of theme (top wave - behind TrustBadges & Career Paths) */}
+          <div
+            className="absolute top-[430px] left-0 w-full aspect-[682/1024]"
+            style={{
+              backgroundImage: "url('/images/home-theme-bg-v2.jpg')",
+              backgroundSize: "100% 100%",
+              backgroundRepeat: "no-repeat",
+              WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, black 4%, black 42%, transparent 58%)",
+              maskImage: "linear-gradient(to bottom, transparent 0%, black 4%, black 42%, transparent 58%)",
+            }}
+          />
+          {/* 2. Middle section wave flow (mirrored S-curve so middle is never empty and doesn't look duplicated) */}
+          <div
+            className="absolute top-[33%] left-0 w-full aspect-[682/1024] scale-x-[-1]"
+            style={{
+              backgroundImage: "url('/images/home-theme-bg-v2.jpg')",
+              backgroundSize: "100% 100%",
+              backgroundRepeat: "no-repeat",
+              WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, black 14%, black 38%, transparent 54%)",
+              maskImage: "linear-gradient(to bottom, transparent 0%, black 14%, black 38%, transparent 54%)",
+            }}
+          />
+          {/* 3. Lower-middle wave flow (behind Upcoming Live Classes) */}
+          <div
+            className="absolute top-[55%] left-0 w-full aspect-[682/1024]"
+            style={{
+              backgroundImage: "url('/images/home-theme-bg-v2.jpg')",
+              backgroundSize: "100% 100%",
+              backgroundRepeat: "no-repeat",
+              WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, black 12%, black 38%, transparent 54%)",
+              maskImage: "linear-gradient(to bottom, transparent 0%, black 12%, black 38%, transparent 54%)",
+            }}
+          />
+          {/* 4. End of theme (bottom wave - behind FAQ section at homepage end) */}
+          <div
+            className="absolute bottom-0 left-0 w-full aspect-[682/1024]"
+            style={{
+              backgroundImage: "url('/images/home-theme-bg-v2.jpg')",
+              backgroundSize: "100% 100%",
+              backgroundRepeat: "no-repeat",
+              WebkitMaskImage: "linear-gradient(to top, black 0%, black 42%, transparent 58%)",
+              maskImage: "linear-gradient(to top, black 0%, black 42%, transparent 58%)",
+            }}
+          />
+        </div>
+        <main className="relative z-10">
+          {/* Section 1: Hero */}
+          <Hero siteSettings={siteSettings} />
+
+          {/* Stats Strip under Hero */}
+          <TrustBadges siteSettings={siteSettings} />
+
+          {/* Section 2: Choose Your Career Path */}
+          <CareerPaths categories={categories} courses={courses} />
+
+          {/* Section 3: Popular Certifications Vendor Strip */}
+          <PopularCertificationsLogos siteSettings={siteSettings} />
+
+          {/* Section 4: Real Stories. Real Success. */}
+          <Testimonials siteSettings={siteSettings} />
+
+          {/* Section 5: Why Choose Certification Planner? */}
+          <WhyChooseUs siteSettings={siteSettings} />
+
+          {/* Section 6: Corporate Training Solutions */}
+          <CorporateBanner siteSettings={siteSettings} />
+
+          {/* Section 7: Upcoming Live Classes */}
+          <UpcomingLiveClasses schedules={schedules} courses={courses} />
+
+          {/* Section 8: Frequently Asked Questions (FAQ) */}
+          <FaqSection siteSettings={siteSettings} />
+        </main>
       </div>
 
-      <Navbar siteSettings={siteSettings} categories={categories} />
-      <main className="relative z-10">
-        {/* Section 1: Hero */}
-        <Hero siteSettings={siteSettings} />
-        
-        {/* Stats Strip under Hero */}
-        <TrustBadges siteSettings={siteSettings} />
-
-        {/* Section 2: Choose Your Career Path */}
-        <CareerPaths categories={categories} courses={courses} />
-
-        {/* Section 3: Popular Certifications Vendor Strip */}
-        <PopularCertificationsLogos siteSettings={siteSettings} />
-
-        {/* Section 4: Real Stories. Real Success. */}
-        <Testimonials siteSettings={siteSettings} />
-
-        {/* Section 5: Why Choose Certification Planner? */}
-        <WhyChooseUs siteSettings={siteSettings} />
-
-        {/* Section 6: Corporate Training Solutions */}
-        <CorporateBanner siteSettings={siteSettings} />
-
-        {/* Section 7: Upcoming Live Classes */}
-        <UpcomingLiveClasses schedules={schedules} courses={courses} />
-
-        {/* Section 8: Frequently Asked Questions (FAQ) */}
-        <FaqSection siteSettings={siteSettings} />
-
-        {/* Section 9: Ready to Advance Your Career CTA */}
-        <PreFooter siteSettings={siteSettings} />
-      </main>
+      {/* Section 9: Ready to Advance Your Career CTA */}
+      <PreFooter siteSettings={siteSettings} />
       <Footer siteSettings={siteSettings} />
     </div>
   );
