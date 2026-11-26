@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import PageHeroBanner from "@/components/PageHeroBanner";
 import {
   ShieldCheck,
   BookOpen,
@@ -17,6 +18,7 @@ import {
   Award,
   FileText,
   GraduationCap,
+  Globe,
   Users,
   Laptop,
   Video,
@@ -29,7 +31,8 @@ import {
   MapPin,
   Building2,
   TrendingUp,
-  Check
+  Check,
+  Crown
 } from "lucide-react";
 
 import initialSiteSettings from "@/data/site_settings_db.json";
@@ -343,150 +346,342 @@ export default function CourseDetailsClient({ course, schedules = [] }) {
     }
   ];
 
-  const courseFaqs =
-    Array.isArray(currentCourse.faqs) && currentCourse.faqs.length >= 4
-      ? currentCourse.faqs.slice(0, 6)
-      : defaultFaqs;
+  const courseFaqs = (() => {
+    const raw = Array.isArray(currentCourse.faqs) ? currentCourse.faqs : [];
+    const merged = [...raw];
+    for (const d of defaultFaqs) {
+      if (merged.length >= 6) break;
+      if (!merged.some((item) => (item.q || "").toLowerCase() === d.q.toLowerCase())) {
+        merged.push(d);
+      }
+    }
+    return merged.slice(0, 6);
+  })();
 
   return (
     <div className="min-h-screen bg-[#F5F9FF] font-sans antialiased text-slate-800 overflow-x-clip">
       <Navbar siteSettings={siteSettings} />
 
       {/* ====================================================================
-          1. COURSE HERO SECTION (Matches New Reference Mockup)
+          1. BREADCRUMB + DYNAMIC CANVAS HERO + 5-ITEM STATS STRIP (Restored Original)
           ==================================================================== */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#E9F2FF] via-[#F1F7FF] to-[#F5F9FF] pt-4 pb-6 md:pb-8 border-b border-blue-100/70">
-        {/* Soft background decorative wave glow */}
-        <div className="absolute -top-24 right-0 w-[520px] h-[520px] rounded-full bg-blue-200/30 blur-3xl pointer-events-none" />
-
-        <div className="max-w-7xl mx-auto px-4 md:px-6 relative z-10 space-y-4">
-          {/* Breadcrumb */}
-          <nav className="text-xs text-slate-500 font-semibold flex flex-wrap gap-1.5 items-center">
+      <PageHeroBanner
+        pageKey={`course:${currentCourse.slug || "pmp-certification"}`}
+        siteSettings={siteSettings}
+        templateVars={{
+          category_name: currentCourse.category_name || "Project Management",
+          course_acronym: courseAcronym,
+          course_title: currentCourse.title || "PMP® Certification Training",
+          course_description:
+            currentCourse.description ||
+            `A comprehensive, instructor-led ${courseAcronym} exam preparation course designed to help you pass with confidence and advance your project management career.`,
+        }}
+        fallbackPill={`${(currentCourse.category_name || "Project Management").toUpperCase()} CERTIFICATION`}
+        fallbackTitle={`Become a ${courseAcronym} Certified`}
+        fallbackHighlight="Project Leader"
+        fallbackSubtitle={
+          currentCourse.description ||
+          `A comprehensive, instructor-led ${courseAcronym} exam preparation course designed to help you pass with confidence and advance your project management career.`
+        }
+        fallbackPrimaryText="Enroll Now"
+        fallbackPrimaryUrl="#training-formats"
+        fallbackSecondaryText="Talk to an Advisor"
+        onSecondaryClick={() => openModal(`Talk to an Advisor - ${currentCourse.title}`)}
+        breadcrumb={
+          <nav className="text-[11px] text-slate-500 font-semibold flex flex-wrap gap-1.5 items-center">
             <Link href="/" className="hover:text-[#0066FF] transition-colors">
               Home
             </Link>
-            <ChevronRight size={12} className="text-slate-400" />
+            <ChevronRight size={12} className="text-slate-300" />
             <Link href="/certifications" className="hover:text-[#0066FF] transition-colors">
               Certifications
             </Link>
-            <ChevronRight size={12} className="text-slate-400" />
-            <span className="text-slate-800 font-bold truncate max-w-[260px] sm:max-w-md">
-              {shortCourseTitle.replace(/®/g, "")}
+            <ChevronRight size={12} className="text-slate-300" />
+            <Link
+              href={`/category/${currentCourse.category_slug || "agile-project-management"}`}
+              className="hover:text-[#0066FF] transition-colors"
+            >
+              {currentCourse.category_name || "Agile & Project Management"}
+            </Link>
+            <ChevronRight size={12} className="text-slate-300" />
+            <span className="text-[#0B1E33] font-extrabold truncate max-w-[260px] md:max-w-md">
+              {currentCourse.title || "PMP® Certification Exam Preparation Training"}
             </span>
           </nav>
-
-          {/* Hero 12-Col Grid */}
-          <div className="grid lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-            {/* Left 7 Cols: Category Pill, Title, Subtitle, 3 Feature Pills, Trustpilot */}
-            <div className="lg:col-span-7 space-y-4 text-left">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-white/90 border border-blue-200/80 text-[#0B2545] text-[11px] font-extrabold uppercase tracking-wider shadow-2xs">
-                {(currentCourse.category_name || "Project Management").toUpperCase()}
-              </span>
-
-              <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-black text-[#0B1E33] tracking-tight leading-[1.15]">
-                {displayCourseTitle}
-              </h1>
-
-              <p className="text-sm sm:text-base text-slate-600 font-medium leading-relaxed max-w-2xl">
-                {currentCourse.description && !currentCourse.description.trim().endsWith("...")
-                  ? currentCourse.description
-                  : `Instructor-led ${courseAcronym} training aligned with PMBOK® 8th Edition to help you build the skills, earn 35 contact hours, and pass the ${courseAcronym} exam with confidence.`}
-              </p>
-
-              {/* 3 Feature Pill Badges */}
-              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
-                <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-blue-100 shadow-2xs text-xs font-bold text-[#0B1E33]">
-                  <Calendar size={15} className="text-[#0066FF] shrink-0" />
-                  <span>35 Contact Hours</span>
+        }
+        bottomSlot={
+          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm py-5 px-4 sm:px-8">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6 items-center lg:divide-x lg:divide-slate-100">
+              <div className="flex items-center gap-3.5 lg:pr-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#0066FF]">
+                  <GraduationCap size={22} />
                 </div>
-                <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-blue-100 shadow-2xs text-xs font-bold text-[#0B1E33]">
-                  <BookOpen size={15} className="text-[#0066FF] shrink-0" />
-                  <span>PMBOK® 8th Edition</span>
-                </div>
-                <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-blue-100 shadow-2xs text-xs font-bold text-[#0B1E33]">
-                  <Users size={15} className="text-[#0066FF] shrink-0" />
-                  <span>Expert Instructors</span>
+                <div className="text-left">
+                  <h4 className="font-black text-[#0B1E33] text-sm sm:text-base leading-tight">98%</h4>
+                  <p className="text-xs text-slate-500 font-semibold">Success Rate</p>
                 </div>
               </div>
 
-              {/* Trustpilot Strip */}
-              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs font-semibold text-slate-700">
-                <div className="flex gap-0.5">
-                  {[...Array(5)].map((_, i) => (
-                    <span
-                      key={i}
-                      className="flex h-5 w-5 items-center justify-center rounded-xs bg-[#00B67A] text-white text-[11px] font-bold"
-                    >
-                      ★
-                    </span>
-                  ))}
+              <div className="flex items-center gap-3.5 lg:px-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#0066FF]">
+                  <Globe size={22} />
                 </div>
-                <span className="font-black text-slate-900">4.8/5</span>
-                <span className="text-slate-300">|</span>
-                <span className="text-[#0066FF] font-bold">1,500+ Reviews on</span>
-                <span className="flex items-center gap-1 font-bold text-slate-900">
-                  <span className="text-[#00B67A]">★</span> Trustpilot
-                </span>
+                <div className="text-left">
+                  <h4 className="font-black text-[#0B1E33] text-sm sm:text-base leading-tight">120+</h4>
+                  <p className="text-xs text-slate-500 font-semibold">Countries</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3.5 lg:px-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#0066FF]">
+                  <Users size={22} />
+                </div>
+                <div className="text-left">
+                  <h4 className="font-black text-[#0B1E33] text-sm leading-tight">Expert Instructors</h4>
+                  <p className="text-xs text-slate-500 font-semibold">Industry Practitioners</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3.5 lg:px-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#0066FF]">
+                  <ShieldCheck size={22} />
+                </div>
+                <div className="text-left">
+                  <h4 className="font-black text-[#0B1E33] text-sm leading-tight">Pass Assurance</h4>
+                  <p className="text-xs text-slate-500 font-semibold">We&apos;ve Got Your Back</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3.5 lg:pl-4 col-span-2 sm:col-span-1 justify-center sm:justify-start">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#0066FF]">
+                  <BarChart3 size={22} />
+                </div>
+                <div className="text-left">
+                  <h4 className="font-black text-[#0B1E33] text-sm sm:text-base leading-tight">50,000+</h4>
+                  <p className="text-xs text-slate-500 font-semibold">Professionals Trained</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      />
+
+      {/* ====================================================================
+          2. CHOOSE YOUR TRAINING FORMAT (3 Tinted Cards + 5-Item Strip Below)
+          ==================================================================== */}
+      <section id="training-formats" className="py-5 px-4 md:px-6 bg-white">
+        <div className="max-w-7xl mx-auto space-y-5">
+          {/* Section Header */}
+          <div className="text-center space-y-2 max-w-2xl mx-auto">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-[#0B1E33] tracking-tight">
+              Choose Your <span className="text-[#0066FF]">Training Format</span>
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 font-medium">
+              Flexible learning options to fit your schedule, career goals, and learning preference.
+            </p>
+          </div>
+
+          {/* 3 Cards Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-2 items-stretch">
+            {/* Card 1: Self Learning (Green Tint) */}
+            <div className="rounded-3xl bg-gradient-to-b from-[#EFFBF5] via-[#F7FDF9] to-white border border-[#B8EAD0] p-6 sm:p-7 flex flex-col justify-between shadow-xs hover:shadow-lg transition-all text-left space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-white border border-[#B8EAD0] text-[#16A34A] flex items-center justify-center shadow-2xs shrink-0">
+                    <Laptop size={24} />
+                  </div>
+                  <h3 className="text-xl font-black text-[#0B1E33]">Self Learning</h3>
+                </div>
+
+                <p className="text-xs text-slate-600 font-medium leading-relaxed">
+                  Learn at your own pace with lifetime access to video lessons, study materials, and practice exams.
+                </p>
+
+                <ul className="space-y-2.5 pt-2 border-t border-emerald-200/60 text-xs font-bold text-slate-700">
+                  {[
+                    "Lifetime LMS Access",
+                    "Comprehensive Study Materials",
+                    "Practice Tests & Quizzes",
+                    "Study Anytime, Anywhere",
+                    "Ideal for Self-Directed Learners"
+                  ].map((item, i) => (
+                    <li key={i} className="flex items-center gap-2.5">
+                      <CheckCircle2 size={16} className="text-[#16A34A] shrink-0" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="pt-4 border-t border-emerald-200/60 space-y-4">
+                <div>
+                  <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">COURSE FEE</span>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-3xl font-black text-[#0B1E33]">${selfPrice.toLocaleString()}</span>
+                    <span className="text-xs font-bold text-slate-500">USD</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedFormat("self_paced");
+                    const el = document.getElementById("choose-training-enroll");
+                    if (el) el.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className="w-full py-3 rounded-xl bg-white hover:bg-[#FF6B00] text-[#FF6B00] hover:text-white border-2 border-[#FF6B00] font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+                >
+                  <span>Enroll Now</span>
+                  <ArrowRight size={15} />
+                </button>
               </div>
             </div>
 
-            {/* Right 5 Cols: Advisor Image Card + Floating 4-Item Checklist */}
-            <div className="lg:col-span-5">
-              <div className="relative rounded-3xl bg-gradient-to-br from-[#D8E9FF] via-[#E8F2FF] to-[#CFE4FF] border-2 border-white shadow-lg overflow-hidden min-h-[240px] sm:min-h-[260px] flex items-end justify-between p-4 sm:p-5">
-                {/* Decorative Upward Growth Arrow Graphic */}
-                <svg
-                  className="absolute left-6 top-6 w-36 h-36 text-[#0066FF]/20 pointer-events-none"
-                  viewBox="0 0 120 120"
-                  fill="none"
-                >
-                  <path
-                    d="M15 95 Q 50 75 88 22 M88 22 L68 26 M88 22 L84 42"
-                    stroke="currentColor"
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-
-                {/* Instructor / Support Specialist Photo */}
-                <div className="relative z-10 w-[54%] sm:w-[56%] -mb-5 -ml-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/images/contact_support_agent.jpg"
-                    alt="Certification Planner Instructor"
-                    className="w-full h-[220px] sm:h-[245px] object-cover object-top rounded-tr-3xl drop-shadow-md"
-                    onError={(e) => {
-                      e.target.src = "/uploads/image11_1794595380026.png";
-                    }}
-                  />
-                </div>
-
-                {/* Floating Right Checklist Card */}
-                <div className="relative z-20 w-[52%] sm:w-[48%] bg-white/95 backdrop-blur-xs rounded-2xl p-3.5 sm:p-4 shadow-md border border-white/90 space-y-2.5 my-auto">
-                  {[
-                    "Exam-Focused Training",
-                    "Real-World Case Studies",
-                    "Practice Exams & Support",
-                    "Pass Assurance*"
-                  ].map((item, idx) => (
-                    <div key={idx} className="flex items-center gap-2 text-[11px] sm:text-xs font-extrabold text-[#0B1E33]">
-                      <span className="w-4 h-4 rounded-full bg-[#10B981] text-white flex items-center justify-center shrink-0">
-                        <Check size={10} strokeWidth={3} />
-                      </span>
-                      <span className="leading-tight">{item}</span>
-                    </div>
-                  ))}
-                </div>
+            {/* Card 2: Live Online Class (Blue Tint + MOST POPULAR Badge) */}
+            <div className="relative rounded-3xl bg-gradient-to-b from-[#EBF4FF] via-[#F5F9FF] to-white border-2 border-[#0066FF] p-6 sm:p-7 flex flex-col justify-between shadow-lg shadow-blue-500/10 text-left space-y-6">
+              {/* Top Floating Badge */}
+              <div className="absolute -top-3.5 right-6 bg-[#0066FF] text-white text-[10px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full shadow-md flex items-center gap-1.5">
+                <Crown size={12} className="fill-white" />
+                <span>MOST POPULAR</span>
               </div>
+
+              <div className="space-y-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-white border border-blue-200 text-[#0066FF] flex items-center justify-center shadow-2xs shrink-0">
+                    <Video size={24} />
+                  </div>
+                  <h3 className="text-xl font-black text-[#0B1E33]">Live Online Class</h3>
+                </div>
+
+                <p className="text-xs text-slate-600 font-medium leading-relaxed">
+                  Interact with a live instructor, ask questions, and get real-time guidance in a virtual classroom.
+                </p>
+
+                <ul className="space-y-2.5 pt-2 border-t border-blue-200/60 text-xs font-bold text-slate-700">
+                  {[
+                    "Live, Instructor-Led Training",
+                    "Real-Time Doubt Solving",
+                    "Group Discussions & Activities",
+                    "Access to Class Recordings",
+                    "Ideal for Working Professionals"
+                  ].map((item, i) => (
+                    <li key={i} className="flex items-center gap-2.5">
+                      <CheckCircle2 size={16} className="text-[#0066FF] shrink-0" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="pt-4 border-t border-blue-200/60 space-y-4">
+                <div>
+                  <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">COURSE FEE</span>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-3xl font-black text-[#0B1E33]">${livePrice.toLocaleString()}</span>
+                    <span className="text-xs font-bold text-slate-500">USD</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedFormat("live_online");
+                    const el = document.getElementById("choose-training-enroll");
+                    if (el) el.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className="w-full py-3 rounded-xl bg-[#0066FF] hover:bg-blue-700 text-white font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-blue-500/25"
+                >
+                  <span>Enroll Now</span>
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+            </div>
+
+            {/* Card 3: In-Person Classroom (Orange/Peach Tint) */}
+            <div className="rounded-3xl bg-gradient-to-b from-[#FFF6ED] via-[#FFFBF7] to-white border border-[#FED7AA] p-6 sm:p-7 flex flex-col justify-between shadow-xs hover:shadow-lg transition-all text-left space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-white border border-[#FED7AA] text-[#FF6B00] flex items-center justify-center shadow-2xs shrink-0">
+                    <Users size={24} />
+                  </div>
+                  <h3 className="text-xl font-black text-[#0B1E33]">In-Person Classroom</h3>
+                </div>
+
+                <p className="text-xs text-slate-600 font-medium leading-relaxed">
+                  Face-to-face training in a professional classroom with hands-on learning and networking.
+                </p>
+
+                <ul className="space-y-2.5 pt-2 border-t border-orange-200/60 text-xs font-bold text-slate-700">
+                  {[
+                    "Interactive In-Person Instruction",
+                    "Networking Opportunities",
+                    "Collaboration with Peers",
+                    "Real-World Case Studies",
+                    "Ideal for Best Engagement"
+                  ].map((item, i) => (
+                    <li key={i} className="flex items-center gap-2.5">
+                      <CheckCircle2 size={16} className="text-[#FF6B00] shrink-0" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="pt-4 border-t border-orange-200/60 space-y-4">
+                <div>
+                  <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">COURSE FEE</span>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-3xl font-black text-[#0B1E33]">${inPersonPrice.toLocaleString()}</span>
+                    <span className="text-xs font-bold text-slate-500">USD</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedFormat("in_person");
+                    const el = document.getElementById("choose-training-enroll");
+                    if (el) el.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className="w-full py-3 rounded-xl bg-white hover:bg-[#FF6B00] text-[#FF6B00] hover:text-white border-2 border-[#FF6B00] font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+                >
+                  <span>Enroll Now</span>
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* 5-Item Feature Strip Below Format Cards */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs py-4 px-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 items-center lg:divide-x lg:divide-slate-100 text-xs font-bold text-[#0B1E33]">
+            <div className="flex items-center justify-center gap-2.5">
+              <Calendar size={17} className="text-[#0066FF] shrink-0" />
+              <span>35 Contact Hours</span>
+            </div>
+            <div className="flex items-center justify-center gap-2.5">
+              <Award size={17} className="text-[#0066FF] shrink-0" />
+              <span>PMI® Authorized Content</span>
+            </div>
+            <div className="flex items-center justify-center gap-2.5">
+              <Layers size={17} className="text-[#0066FF] shrink-0" />
+              <span>Lifetime LMS Access</span>
+            </div>
+            <div className="flex items-center justify-center gap-2.5">
+              <Users size={17} className="text-[#FF6B00] shrink-0" />
+              <span>Same Expert Instruction</span>
+            </div>
+            <div className="flex items-center justify-center gap-2.5 col-span-2 sm:col-span-1">
+              <ShieldCheck size={17} className="text-[#FF6B00] shrink-0" />
+              <span>Pass Guarantee</span>
             </div>
           </div>
         </div>
       </section>
 
       {/* ====================================================================
-          2. CHOOSE YOUR TRAINING AND ENROLL (Interactive Format + Batch Selector + Your Selection)
+          3. CHOOSE YOUR TRAINING AND ENROLL (Interactive Format + Batch Selector + Your Selection)
           ==================================================================== */}
-      <section id="training-formats" className="py-6 px-4 md:px-6">
+      <section id="choose-training-enroll" className="py-6 px-4 md:px-6">
         <div className="max-w-7xl mx-auto">
           <div className="bg-white rounded-3xl border border-slate-200/90 shadow-md p-5 sm:p-7 space-y-6">
             {/* Section Title */}
@@ -645,14 +840,13 @@ export default function CourseDetailsClient({ course, schedules = [] }) {
                     </div>
 
                     <div className={selectedFormat === "in_person" ? "sm:col-span-2 text-right pb-2" : "sm:col-span-4 text-right pb-2"}>
-                      <button
-                        type="button"
-                        onClick={() => setShowAllBatches(!showAllBatches)}
-                        className="inline-flex items-center gap-1 text-xs font-extrabold text-[#0066FF] hover:underline cursor-pointer"
+                      <Link
+                        href={`/enroll?course=${encodeURIComponent(displayCourseTitle)}&slug=${encodeURIComponent(currentCourse.slug || "pmp-certification")}&format=${encodeURIComponent(selectedFormat)}&city=${encodeURIComponent(selectedCity)}&month=${encodeURIComponent(selectedMonth)}`}
+                        className="inline-flex items-center gap-1 text-xs font-extrabold text-[#0066FF] hover:underline cursor-pointer whitespace-nowrap"
                       >
-                        <span>{showAllBatches ? "Show Less" : "Show More Dates"}</span>
+                        <span>Show More Dates</span>
                         <ArrowRight size={13} />
-                      </button>
+                      </Link>
                     </div>
                   </div>
                 )}
@@ -884,13 +1078,12 @@ export default function CourseDetailsClient({ course, schedules = [] }) {
           ==================================================================== */}
       <section className="py-4 px-4 md:px-6">
         <div className="max-w-7xl mx-auto space-y-6">
-          {/* 6 Underline Tabs Bar */}
+          {/* 5 Underline Tabs Bar (Overview, What's Included, Curriculum, Reviews, FAQs) */}
           <div className="border-b border-slate-200 flex items-center gap-6 sm:gap-8 overflow-x-auto no-scrollbar">
             {[
               { id: "overview", label: "Overview" },
-              { id: "curriculum", label: "Curriculum" },
               { id: "included", label: "What's Included" },
-              { id: "instructor", label: "Instructor" },
+              { id: "curriculum", label: "Curriculum" },
               { id: "reviews", label: "Reviews" },
               { id: "faqs", label: "FAQs" }
             ].map((tab) => {
@@ -1029,7 +1222,36 @@ export default function CourseDetailsClient({ course, schedules = [] }) {
             </div>
           )}
 
-          {/* TAB 2: CURRICULUM */}
+          {/* TAB 2: WHAT'S INCLUDED */}
+          {activeTab === "included" && (
+            <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-2xs text-left space-y-6">
+              <h3 className="text-xl sm:text-2xl lg:text-[26px] font-black text-[#0B1E33] tracking-tight">
+                What&apos;s Included in Your {courseAcronym} Bootcamp
+              </h3>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 lg:gap-7 text-xs sm:text-[13px] font-bold text-slate-700">
+                {[
+                  "35 Contact Hours / PDUs Official Certificate",
+                  "PMI® Authorized Training Materials & Digital Kit",
+                  "5 Full-Length Simulated Practice Exams (1,000+ Qs)",
+                  "Step-by-Step Exam Application & Audit Support",
+                  "Lifetime Access to Recorded Live Sessions & LMS",
+                  "Post-Training 1-on-1 Mentor Doubt Clearing",
+                  "Real-World Case Studies & Templates",
+                  "100% First-Attempt Pass Assurance Support*"
+                ].map((benefit, bidx) => (
+                  <div
+                    key={bidx}
+                    className="flex items-start gap-3 p-5 rounded-2xl bg-[#F5F9FF] border border-blue-100/90 shadow-2xs"
+                  >
+                    <CheckCircle2 size={18} className="text-[#10B981] shrink-0 mt-0.5" />
+                    <span className="leading-relaxed">{benefit}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: CURRICULUM */}
           {activeTab === "curriculum" && (
             <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 shadow-2xs text-left space-y-4">
               <div>
@@ -1070,55 +1292,7 @@ export default function CourseDetailsClient({ course, schedules = [] }) {
             </div>
           )}
 
-          {/* TAB 3: WHAT'S INCLUDED */}
-          {activeTab === "included" && (
-            <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 shadow-2xs text-left space-y-4">
-              <h3 className="text-lg sm:text-xl font-black text-[#0B1E33]">
-                What&apos;s Included in Your {courseAcronym} Bootcamp
-              </h3>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-bold text-slate-700">
-                {[
-                  "35 Contact Hours / PDUs Official Certificate",
-                  "PMI® Authorized Training Materials & Digital Kit",
-                  "5 Full-Length Simulated Practice Exams (1,000+ Qs)",
-                  "Step-by-Step Exam Application & Audit Support",
-                  "Lifetime Access to Recorded Live Sessions & LMS",
-                  "Post-Training 1-on-1 Mentor Doubt Clearing",
-                  "Real-World Case Studies & Templates",
-                  "100% First-Attempt Pass Assurance Support*"
-                ].map((benefit, bidx) => (
-                  <div key={bidx} className="flex items-start gap-2.5 p-4 rounded-2xl bg-[#F5F9FF] border border-blue-100">
-                    <CheckCircle2 size={16} className="text-[#10B981] shrink-0 mt-0.5" />
-                    <span className="leading-snug">{benefit}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 4: INSTRUCTOR */}
-          {activeTab === "instructor" && (
-            <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 shadow-2xs text-left flex flex-col sm:flex-row items-center gap-6">
-              <img
-                src="/images/about_us_professionals.jpg"
-                alt="Lead PMI Instructor"
-                className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border-2 border-blue-100 shrink-0"
-              />
-              <div className="space-y-2">
-                <span className="px-3 py-1 rounded-full bg-blue-50 text-[#0066FF] text-[10px] font-black uppercase tracking-wider">
-                  PMI® Authorized Senior Instructor
-                </span>
-                <h3 className="text-lg sm:text-xl font-black text-[#0B1E33]">
-                  Learn from Certified Industry Practitioners
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
-                  Our {courseAcronym} instructors bring 15+ years of real-world enterprise project leadership experience across Fortune 500 programs and are officially badged PMI® Authorized Training Partner instructors.
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 5: REVIEWS */}
+          {/* TAB 4: REVIEWS */}
           {activeTab === "reviews" && (
             <div className="grid sm:grid-cols-2 gap-4">
               {learnerReviews.map((rev, rIdx) => (
