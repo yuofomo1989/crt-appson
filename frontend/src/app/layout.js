@@ -22,7 +22,7 @@ export default function RootLayout({ children }) {
       lang="en"
       className={`${plusJakarta.variable} ${plusJakarta.className} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans text-slate-800 bg-[#eef6fc]">
+      <body className="min-h-full flex flex-col font-sans text-slate-800 bg-[#fbfdff]">
         <ModalProvider>
           {children}
           <DynamicMarketingPopup />

@@ -36,11 +36,13 @@ export default function TrustBadges({ siteSettings = {} }) {
     <section className="relative z-20 -mt-2 pb-2 pt-1 bg-transparent">
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-white border border-gray-100/90 rounded-2xl shadow-md py-4 px-4 sm:px-8">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6 sm:gap-8 items-center">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-8 items-center">
             {dynamicBadges.map((badge, idx) => (
               <div
                 key={idx}
-                className="flex items-center gap-3.5 group hover:translate-y-[-2px] transition-transform duration-200"
+                className={`flex items-center gap-3 sm:gap-3.5 group hover:translate-y-[-2px] transition-transform duration-200 ${
+                  idx === 4 ? "col-span-2 sm:col-span-1 justify-center sm:justify-start pt-1 sm:pt-0 border-t sm:border-t-0 border-gray-100" : ""
+                }`}
               >
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50/70 text-brand-blue group-hover:bg-brand-blue group-hover:text-white transition-colors duration-200">
                   {badge.icon}

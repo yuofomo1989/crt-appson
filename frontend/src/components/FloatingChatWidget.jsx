@@ -289,12 +289,12 @@ export default function FloatingChatWidget() {
       {/* ─────────────────────────────────────────────────────────────
           1. FLOATING TRIGGER BUTTON & INVITATION SPEECH BUBBLE
       ───────────────────────────────────────────────────────────── */}
-      <div className="fixed bottom-6 right-6 z-50 flex items-end gap-3 select-none">
-        {/* Invitation Speech Bubble */}
+      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex items-end gap-3 select-none">
+        {/* Invitation Speech Bubble (Desktop/Tablet >= sm so mobile screen isn't blocked) */}
         {!isOpen && showSpeechBubble && (
           <div 
             onClick={() => { setIsOpen(true); setShowSpeechBubble(false); }}
-            className="group relative cursor-pointer bg-white border border-slate-200/90 shadow-xl rounded-2xl py-2.5 px-4 max-w-[270px] hover:border-blue-400 hover:shadow-2xl transition-all duration-300 animate-in fade-in slide-in-from-bottom-2"
+            className="hidden sm:block group relative cursor-pointer bg-white border border-slate-200/90 shadow-xl rounded-2xl py-2.5 px-4 max-w-[270px] hover:border-blue-400 hover:shadow-2xl transition-all duration-300 animate-in fade-in slide-in-from-bottom-2"
           >
             {/* Dismiss cross on speech bubble */}
             <button
@@ -373,7 +373,7 @@ export default function FloatingChatWidget() {
       ───────────────────────────────────────────────────────────── */}
       {isOpen && (
         <div 
-          className="fixed bottom-24 right-4 sm:right-6 z-50 w-[360px] sm:w-[410px] h-[580px] max-h-[85vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 font-sans"
+          className="fixed bottom-20 sm:bottom-24 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-[360px] sm:max-w-none sm:w-[410px] h-[540px] sm:h-[580px] max-h-[80vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 font-sans"
         >
           {/* Top Gradient Accent Line */}
           <div className="h-1.5 w-full bg-gradient-to-r from-blue-700 via-indigo-600 to-amber-500"></div>

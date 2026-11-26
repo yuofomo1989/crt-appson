@@ -77,22 +77,22 @@ export default function WhyChooseUs({ siteSettings = {} }) {
           </h2>
         </div>
 
-        {/* 5 Cards Row */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+        {/* 5 Cards Row: Full-width horizontal cards on mobile, vertical grid cards on sm+ */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-6">
           {displayBenefits.map((item, idx) => (
             <div
               key={idx}
-              className="bg-white rounded-3xl border border-gray-200/80 p-6 flex flex-col items-center text-center space-y-4 shadow-xs hover:shadow-lg transition-all duration-300 hover:translate-y-[-4px]"
+              className="bg-white rounded-2xl sm:rounded-3xl border border-gray-200/80 p-4 sm:p-6 flex flex-row sm:flex-col items-center text-left sm:text-center gap-4 sm:gap-0 sm:space-y-4 shadow-xs hover:shadow-lg transition-all duration-300 hover:translate-y-[-4px]"
             >
-              <div className={`h-14 w-14 rounded-2xl flex items-center justify-center ${item.iconBg}`}>
+              <div className={`h-12 w-12 sm:h-14 sm:w-14 shrink-0 rounded-2xl flex items-center justify-center ${item.iconBg}`}>
                 {item.icon}
               </div>
 
-              <div className="space-y-2">
-                <h3 className="text-xs md:text-sm font-black text-brand-navy leading-tight">
+              <div className="space-y-1 sm:space-y-2">
+                <h3 className="text-sm font-black text-brand-navy leading-tight">
                   {item.title}
                 </h3>
-                <p className="text-[11px] text-gray-500 font-semibold leading-relaxed">
+                <p className="text-xs sm:text-[11px] text-gray-500 font-semibold leading-relaxed">
                   {item.desc}
                 </p>
               </div>

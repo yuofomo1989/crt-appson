@@ -344,9 +344,9 @@ export default function PageHeroBanner({
 
             {/* LAYER 2: FOREGROUND IMAGE / MOBILE PREVIEW */}
             <div
-              className="lg:col-span-5 relative flex items-center min-h-[180px] lg:min-h-0 pointer-events-auto"
+              className="lg:col-span-5 relative flex items-center justify-center lg:justify-[var(--hero-justify)] min-h-[180px] lg:min-h-0 pointer-events-auto"
               style={{
-                justifyContent: justify,
+                "--hero-justify": justify,
                 zIndex: cfg.mainZ || 10,
               }}
             >
@@ -364,7 +364,7 @@ export default function PageHeroBanner({
 
               {(cfg.mainEnabled || !isOverlayMode) && cfg.mainUrl && (
                 <div
-                  className="relative"
+                  className="relative mx-auto lg:mx-0 max-w-[300px] sm:max-w-[380px] lg:max-w-none lg:translate-x-[var(--mx)] lg:translate-y-[var(--my)]"
                   style={{
                     width: cfg.width ? `min(100%, ${cfg.width}px)` : "100%",
                     height: cfg.height
@@ -373,7 +373,8 @@ export default function PageHeroBanner({
                       ? "100%"
                       : undefined,
                     minHeight: cfg.fit === "cover" ? 280 : undefined,
-                    transform: `translate(${cfg.offX}px, ${cfg.offY}px)`,
+                    "--mx": `${cfg.offX}px`,
+                    "--my": `${cfg.offY}px`,
                   }}
                 >
                   {cfg.showCircle && (

@@ -151,7 +151,7 @@ export default function Navbar({ siteSettings: propSettings, categories: propCat
   }, []);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-gray-100 bg-white shadow-xs">
+    <header className="sticky top-0 z-50 w-full border-b border-gray-100 bg-white shadow-sm">
       {/* Top Announcement / Contact Bar (Visible on Desktop) */}
       <div className="hidden h-10 w-full bg-brand-navy text-xs text-white md:flex items-center justify-between" style={{ paddingLeft: 'clamp(1rem, 3.5vw, 3.5rem)', paddingRight: 'clamp(1rem, 3.5vw, 3.5rem)' }}>
         <div className="flex items-center gap-4">
@@ -181,7 +181,7 @@ export default function Navbar({ siteSettings: propSettings, categories: propCat
               src={siteSettings.logo_url}
               alt={siteSettings.logo_alt || "Certification Planner"}
               style={{ height: `${siteSettings.logo_height || 40}px`, width: "auto" }}
-              className="object-contain max-w-[240px]"
+              className="object-contain max-h-11 sm:max-h-none max-w-[175px] sm:max-w-[240px]"
             />
           ) : (
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-tr from-brand-navy to-brand-blue text-white font-bold text-xl shadow-md">

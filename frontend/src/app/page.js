@@ -44,14 +44,14 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="min-h-screen font-sans overflow-x-hidden bg-[#f6faff]">
+    <div className="min-h-screen font-sans overflow-x-clip bg-[#fbfdff]">
       <Navbar siteSettings={siteSettings} categories={categories} />
 
       {/* Themed area: start of theme at top (under Hero), smooth center, end of theme once at bottom of homepage */}
-      <div className="relative isolate bg-[#f6faff]">
+      <div className="relative isolate bg-[#fbfdff]">
         <div
           aria-hidden="true"
-          className="absolute inset-0 pointer-events-none select-none -z-10 overflow-hidden"
+          className="absolute inset-0 pointer-events-none select-none -z-10 overflow-hidden opacity-25"
         >
           {/* 1. Start of theme (top wave - behind TrustBadges & Career Paths) */}
           <div

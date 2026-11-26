@@ -142,7 +142,7 @@ export default function Testimonials({ siteSettings = {} }) {
 
                   {/* Quote */}
                   <p className="text-xs text-gray-600 font-semibold leading-relaxed italic line-clamp-4">
-                    "{item.quote || item.content}"
+                    "{String(item.quote || item.content || "").replace(/&hellip;|&#8230;/g, "…").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")}"
                   </p>
                 </div>
 

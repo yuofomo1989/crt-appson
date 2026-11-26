@@ -194,7 +194,7 @@ export default function Hero({ siteSettings = {} }) {
 
             {/* Action Buttons */}
             <div
-              className={`flex flex-wrap items-center gap-3.5 pt-1 ${
+              className={`flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3.5 pt-1 w-full sm:w-auto ${
                 cfg.textAlign === "center"
                   ? "justify-center"
                   : cfg.textAlign === "right"
@@ -216,7 +216,7 @@ export default function Hero({ siteSettings = {} }) {
                 onClick={() =>
                   openModal(siteSettings.hero_cta_secondary_text || "Talk to an Advisor")
                 }
-                className="inline-flex items-center gap-2 rounded-xl border border-brand-blue/30 bg-white/95 hover:bg-blue-50/80 px-5 py-3 text-sm font-bold text-brand-blue shadow-xs transition-all cursor-pointer active:scale-[0.99]"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-brand-blue/30 bg-white/95 hover:bg-blue-50/80 px-5 py-3 text-sm font-bold text-brand-blue shadow-xs transition-all cursor-pointer active:scale-[0.99]"
               >
                 <Phone size={15} className="text-brand-blue" />
                 <span>
@@ -227,12 +227,12 @@ export default function Hero({ siteSettings = {} }) {
 
             {/* Trustpilot Review Strip */}
             {cfg.showTrustpilot && (
-              <div className="flex flex-wrap items-center gap-2.5 pt-1.5 text-xs font-semibold text-slate-700">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5 pt-1.5 text-[11px] sm:text-xs font-semibold text-slate-700">
                 <div className="flex gap-0.5">
                   {[...Array(5)].map((_, i) => (
                     <span
                       key={i}
-                      className="flex h-5 w-5 items-center justify-center rounded-xs bg-[#00B67A] text-white text-[11px] font-bold"
+                      className="flex h-4.5 w-4.5 sm:h-5 sm:w-5 items-center justify-center rounded-xs bg-[#00B67A] text-white text-[10px] sm:text-[11px] font-bold"
                     >
                       ★
                     </span>
@@ -252,9 +252,9 @@ export default function Hero({ siteSettings = {} }) {
               LAYER 2: FOREGROUND IMAGE / MOBILE PREVIEW
              ======================================================= */}
           <div
-            className="lg:col-span-5 relative flex items-center min-h-[180px] lg:min-h-0 pointer-events-auto"
+            className="lg:col-span-5 relative flex items-center justify-center lg:justify-[var(--hero-justify)] min-h-[180px] lg:min-h-0 pointer-events-auto"
             style={{
-              justifyContent: justify,
+              "--hero-justify": justify,
               zIndex: cfg.mainZ || 10,
             }}
           >
@@ -274,7 +274,7 @@ export default function Hero({ siteSettings = {} }) {
             {/* Explicit Foreground Image Layer (when enabled or in Split mode) */}
             {(cfg.mainEnabled || !isOverlayMode) && cfg.mainUrl && (
               <div
-                className="relative"
+                className="relative mx-auto lg:mx-0 max-w-[300px] sm:max-w-[380px] lg:max-w-none lg:translate-x-[var(--mx)] lg:translate-y-[var(--my)]"
                 style={{
                   width: cfg.width ? `min(100%, ${cfg.width}px)` : "100%",
                   height: cfg.height
@@ -283,7 +283,8 @@ export default function Hero({ siteSettings = {} }) {
                     ? "100%"
                     : undefined,
                   minHeight: cfg.fit === "cover" ? 300 : undefined,
-                  transform: `translate(${cfg.offX}px, ${cfg.offY}px)`,
+                  "--mx": `${cfg.offX}px`,
+                  "--my": `${cfg.offY}px`,
                 }}
               >
                 {cfg.showCircle && (
