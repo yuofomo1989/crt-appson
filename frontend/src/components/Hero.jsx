@@ -156,7 +156,7 @@ export default function Hero({ siteSettings = {} }) {
               LAYER 4: TEXT, BUTTONS & TRUSTPILOT BLOCK
              ======================================================= */}
           <div
-            className={`lg:col-span-7 flex flex-col justify-center space-y-3.5 relative pointer-events-auto ${textAlignClass} ${backdropClass} lg:translate-x-[var(--tx)] lg:translate-y-[var(--ty)]`}
+            className={`order-2 lg:order-1 lg:col-span-7 flex flex-col justify-center space-y-3.5 relative pointer-events-auto ${textAlignClass} ${backdropClass} lg:translate-x-[var(--tx)] lg:translate-y-[var(--ty)]`}
             style={{
               "--tx": `${cfg.textOffX}px`,
               "--ty": `${cfg.textOffY}px`,
@@ -252,7 +252,7 @@ export default function Hero({ siteSettings = {} }) {
               LAYER 2: FOREGROUND IMAGE / MOBILE PREVIEW
              ======================================================= */}
           <div
-            className="lg:col-span-5 relative flex items-center justify-center lg:justify-[var(--hero-justify)] min-h-[180px] lg:min-h-0 pointer-events-auto"
+            className="order-1 lg:order-2 lg:col-span-5 relative flex items-center justify-center lg:justify-[var(--hero-justify)] min-h-[180px] lg:min-h-0 pointer-events-auto"
             style={{
               "--hero-justify": justify,
               zIndex: cfg.mainZ || 10,

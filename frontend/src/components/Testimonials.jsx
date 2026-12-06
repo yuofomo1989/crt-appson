@@ -37,13 +37,44 @@ export default function Testimonials({ siteSettings = {} }) {
 
   const [currentIndex, setCurrentIndex] = React.useState(0);
   const [isHovered, setIsHovered] = React.useState(false);
+  const scrollRef = React.useRef(null);
   const isCarousel = displayTestimonials.length > 3;
+
+  const handleMobileScroll = (direction) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const step = 300;
+    if (direction === "right") {
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 12) {
+        el.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        el.scrollBy({ left: step, behavior: "smooth" });
+      }
+    } else {
+      if (el.scrollLeft <= 12) {
+        el.scrollTo({ left: el.scrollWidth, behavior: "smooth" });
+      } else {
+        el.scrollBy({ left: -step, behavior: "smooth" });
+      }
+    }
+  };
 
   React.useEffect(() => {
     if (!isCarousel || isHovered) return;
     const interval = setInterval(() => {
+      if (typeof window !== "undefined" && window.innerWidth < 640) {
+        const el = scrollRef.current;
+        if (el && el.scrollWidth > el.clientWidth + 5) {
+          if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 12) {
+            el.scrollTo({ left: 0, behavior: "smooth" });
+          } else {
+            el.scrollBy({ left: 300, behavior: "smooth" });
+          }
+          return;
+        }
+      }
       setCurrentIndex((prev) => (prev + 1) % displayTestimonials.length);
-    }, 4500);
+    }, 3800);
     return () => clearInterval(interval);
   }, [isCarousel, isHovered, displayTestimonials.length]);
 
@@ -70,7 +101,7 @@ export default function Testimonials({ siteSettings = {} }) {
         <div className="grid lg:grid-cols-12 gap-7 items-center">
           
           {/* Left Column Text & CTA */}
-          <div className="lg:col-span-4 space-y-4 text-left">
+          <div className="lg:col-span-4 min-w-0 space-y-4 text-left">
             <h2 className="text-3xl md:text-5xl font-black text-brand-navy tracking-tight leading-tight">
               {siteSettings.testimonials_title ? (
                 <span dangerouslySetInnerHTML={{ __html: siteSettings.testimonials_title }} />
@@ -116,17 +147,51 @@ export default function Testimonials({ siteSettings = {} }) {
             </div>
           </div>
 
-          {/* Right Column Testimonials Cards */}
+          {/* Right Column Testimonials Cards (Auto-Scrolling Carousel + Light Arrows on Mobile, 3-Col Grid on sm+) */}
           <div
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
-            className="lg:col-span-8 grid sm:grid-cols-3 gap-6 relative"
+            onTouchStart={() => setIsHovered(true)}
+            onTouchEnd={() => setTimeout(() => setIsHovered(false), 3000)}
+            className="lg:col-span-8 min-w-0 relative"
           >
-            {visibleTestimonials.map((item, idx) => (
-              <div
-                key={idx}
-                className="bg-white rounded-3xl border border-gray-200/80 p-6 flex flex-col justify-between hover:shadow-xl transition-all duration-500 hover:translate-y-[-4px] text-left space-y-5"
-              >
+            {/* Light Left Arrow (Mobile) */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsHovered(true);
+                handleMobileScroll("left");
+                setTimeout(() => setIsHovered(false), 4000);
+              }}
+              aria-label="Previous Story"
+              className="sm:hidden absolute left-0 top-1/2 -translate-y-1/2 z-20 h-9 w-9 rounded-full bg-white/85 hover:bg-white text-slate-500 hover:text-brand-blue border border-gray-200/80 shadow-sm backdrop-blur-xs flex items-center justify-center transition-all cursor-pointer"
+            >
+              <ChevronLeft size={18} />
+            </button>
+
+            {/* Light Right Arrow (Mobile) */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsHovered(true);
+                handleMobileScroll("right");
+                setTimeout(() => setIsHovered(false), 4000);
+              }}
+              aria-label="Next Story"
+              className="sm:hidden absolute right-0 top-1/2 -translate-y-1/2 z-20 h-9 w-9 rounded-full bg-white/85 hover:bg-white text-slate-500 hover:text-brand-blue border border-gray-200/80 shadow-sm backdrop-blur-xs flex items-center justify-center transition-all cursor-pointer"
+            >
+              <ChevronRight size={18} />
+            </button>
+
+            <div
+              ref={scrollRef}
+              className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {visibleTestimonials.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="shrink-0 w-[80vw] max-w-[295px] sm:w-auto snap-start bg-white rounded-3xl border border-gray-200/80 p-6 flex flex-col justify-between hover:shadow-xl transition-all duration-500 hover:translate-y-[-4px] text-left space-y-5"
+                >
                 <div className="space-y-4">
                   {/* Rating Stars on Left & Badge on Right (Matches Reference Image 1) */}
                   <div className="flex items-center justify-between">
@@ -163,8 +228,9 @@ export default function Testimonials({ siteSettings = {} }) {
                     </span>
                   </div>
                 </div>
-              </div>
-            ))}
+                </div>
+              ))}
+            </div>
           </div>
 
         </div>

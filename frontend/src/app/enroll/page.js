@@ -353,7 +353,7 @@ function EnrollContent() {
 
           <div className="grid lg:grid-cols-12 gap-8 items-center">
             {/* Left Column (6 Cols) */}
-            <div className="lg:col-span-6 space-y-4 text-left pb-4">
+            <div className="order-2 lg:order-1 lg:col-span-6 space-y-4 text-left pb-4">
               <span className="inline-block px-3.5 py-1 rounded-full bg-blue-100/90 text-[#0066FF] text-[10px] font-black uppercase tracking-wider">
                 TRAINING SCHEDULE
               </span>
@@ -405,7 +405,7 @@ function EnrollContent() {
             </div>
 
             {/* Right Column (6 Cols): Woman with Laptop + New Batches Every Week Floating Badge */}
-            <div className="lg:col-span-6 relative flex items-center justify-center lg:justify-end">
+            <div className="order-1 lg:order-2 lg:col-span-6 relative flex items-center justify-center lg:justify-end">
               <div className="relative w-full max-w-[540px]">
                 <div className="rounded-3xl overflow-hidden shadow-xl border border-white/60 bg-white">
                   {/* eslint-disable-next-line @next/next/no-img-element */}

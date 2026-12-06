@@ -424,7 +424,7 @@ export default function CategoryClientPage({ slug }) {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3.5 lg:pl-4 col-span-2 sm:col-span-1">
+              <div className="flex items-center gap-3.5 lg:pl-4 col-span-2 sm:col-span-1 justify-center sm:justify-start pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#0066FF]">
                   <BarChart3 size={22} />
                 </div>
@@ -523,12 +523,12 @@ export default function CategoryClientPage({ slug }) {
               </h2>
             </div>
 
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 bg-white px-3.5 py-2 rounded-xl border border-slate-200/90 shadow-2xs self-start sm:self-auto">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 bg-white px-3.5 py-2 rounded-xl border border-slate-200/90 shadow-2xs self-start sm:self-auto leading-none">
               <span className="text-slate-400">Sort By:</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="font-bold text-[#0B1E33] bg-transparent focus:outline-none cursor-pointer pr-1"
+                className="font-bold text-[#0B1E33] bg-transparent focus:outline-none cursor-pointer pr-1 py-0.5 leading-none"
               >
                 <option value="popularity">Popularity</option>
                 <option value="price-low">Price: Low to High</option>
@@ -642,7 +642,7 @@ export default function CategoryClientPage({ slug }) {
                           {c.title}
                         </h3>
                         <p className="text-[11px] text-slate-500 font-medium line-clamp-2 leading-relaxed">
-                          {c.description}
+                          {String(c.description || "").replace(/&reg;/g, "®").replace(/&rsquo;|&#39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/&hellip;|&#8230;/g, "…")}
                         </p>
                       </div>
                     </div>

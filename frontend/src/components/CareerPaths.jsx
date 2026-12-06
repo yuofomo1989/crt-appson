@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useRef, useState, useEffect } from "react";
 import Link from "next/link";
-import { UserCheck, ShieldCheck, Cloud, Award, Layers, Star } from "lucide-react";
+import { UserCheck, ShieldCheck, Cloud, Award, Layers, Star, ChevronLeft, ChevronRight } from "lucide-react";
 
 const defaultPaths = [
   {
@@ -58,6 +58,43 @@ const defaultPaths = [
 ];
 
 export default function CareerPaths({ categories = [], courses = [] }) {
+  const scrollRef = useRef(null);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const handleScroll = (direction) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const step = 300;
+    if (direction === "right") {
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 12) {
+        el.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        el.scrollBy({ left: step, behavior: "smooth" });
+      }
+    } else {
+      if (el.scrollLeft <= 12) {
+        el.scrollTo({ left: el.scrollWidth, behavior: "smooth" });
+      } else {
+        el.scrollBy({ left: -step, behavior: "smooth" });
+      }
+    }
+  };
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (isPaused) return;
+      if (typeof window !== "undefined" && window.innerWidth >= 1024) return;
+      const el = scrollRef.current;
+      if (!el || el.scrollWidth <= el.clientWidth + 5) return;
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 12) {
+        el.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        el.scrollBy({ left: 300, behavior: "smooth" });
+      }
+    }, 3200);
+    return () => clearInterval(interval);
+  }, [isPaused]);
+
   // Filter active featured categories and sort by display_order rank
   const featuredCategories = categories && categories.length > 0
     ? categories
@@ -123,13 +160,51 @@ export default function CareerPaths({ categories = [], courses = [] }) {
           </p>
         </div>
 
-        {/* Dynamic 5-Column Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {displayPaths.map((path, idx) => (
-            <div
-              key={idx}
-              className="bg-white rounded-3xl border border-gray-200/80 p-5 flex flex-col justify-between hover:shadow-xl transition-all duration-300 hover:translate-y-[-4px] text-center space-y-4"
-            >
+        {/* Dynamic 5-Column Cards Grid (Auto-Scrolling Horizontal Carousel + Light Arrows on Mobile, 5-Col Grid on Desktop) */}
+        <div
+          className="relative"
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onTouchStart={() => setIsPaused(true)}
+          onTouchEnd={() => setTimeout(() => setIsPaused(false), 3000)}
+        >
+          {/* Light Left Arrow (Mobile/Tablet) */}
+          <button
+            type="button"
+            onClick={() => {
+              setIsPaused(true);
+              handleScroll("left");
+              setTimeout(() => setIsPaused(false), 4000);
+            }}
+            aria-label="Previous Career Path"
+            className="lg:hidden absolute left-0 top-1/2 -translate-y-1/2 z-20 h-9 w-9 rounded-full bg-white/85 hover:bg-white text-slate-500 hover:text-brand-blue border border-gray-200/80 shadow-sm backdrop-blur-xs flex items-center justify-center transition-all cursor-pointer"
+          >
+            <ChevronLeft size={18} />
+          </button>
+
+          {/* Light Right Arrow (Mobile/Tablet) */}
+          <button
+            type="button"
+            onClick={() => {
+              setIsPaused(true);
+              handleScroll("right");
+              setTimeout(() => setIsPaused(false), 4000);
+            }}
+            aria-label="Next Career Path"
+            className="lg:hidden absolute right-0 top-1/2 -translate-y-1/2 z-20 h-9 w-9 rounded-full bg-white/85 hover:bg-white text-slate-500 hover:text-brand-blue border border-gray-200/80 shadow-sm backdrop-blur-xs flex items-center justify-center transition-all cursor-pointer"
+          >
+            <ChevronRight size={18} />
+          </button>
+
+          <div
+            ref={scrollRef}
+            className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-3 -mx-4 px-4 lg:mx-0 lg:px-0 lg:pb-0 lg:grid lg:grid-cols-5 lg:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {displayPaths.map((path, idx) => (
+              <div
+                key={idx}
+                className="shrink-0 w-[78vw] max-w-[285px] sm:w-[270px] lg:w-auto snap-start bg-white rounded-3xl border border-gray-200/80 p-5 flex flex-col justify-between hover:shadow-xl transition-all duration-300 hover:translate-y-[-4px] text-center space-y-4"
+              >
               <div className="space-y-3">
                 {/* Icon wrapper */}
                 <div className={`mx-auto h-14 w-14 rounded-2xl flex items-center justify-center border shadow-xs ${path.iconBg}`}>
@@ -163,8 +238,9 @@ export default function CareerPaths({ categories = [], courses = [] }) {
                   Explore Path →
                 </Link>
               </div>
-            </div>
-          ))}
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* View All CTA Link */}

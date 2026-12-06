@@ -243,7 +243,7 @@ export default function PageHeroBanner({
           <div className="w-full grid lg:grid-cols-12 gap-6 lg:gap-6 items-center py-1 lg:py-2">
             {/* LAYER 4: TEXT, PILL, BUTTONS & TRUSTPILOT BLOCK */}
             <div
-              className={`lg:col-span-7 flex flex-col justify-center space-y-3 relative pointer-events-auto ${textAlignClass} ${backdropClass} lg:translate-x-[var(--tx)] lg:translate-y-[var(--ty)]`}
+              className={`order-2 lg:order-1 lg:col-span-7 flex flex-col justify-center space-y-3 relative pointer-events-auto ${textAlignClass} ${backdropClass} lg:translate-x-[var(--tx)] lg:translate-y-[var(--ty)]`}
               style={{
                 "--tx": `${cfg.textOffX}px`,
                 "--ty": `${cfg.textOffY}px`,
@@ -283,7 +283,7 @@ export default function PageHeroBanner({
                 <div className="w-full pt-1">{customActions}</div>
               ) : (
                 <div
-                  className={`flex flex-wrap items-center gap-3.5 pt-1 ${
+                  className={`flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3.5 pt-1 w-full sm:w-auto ${
                     cfg.textAlign === "center"
                       ? "justify-center"
                       : cfg.textAlign === "right"
@@ -312,7 +312,7 @@ export default function PageHeroBanner({
                   <button
                     type="button"
                     onClick={handleSecondary}
-                    className="inline-flex items-center gap-2 rounded-xl border border-brand-blue/30 bg-white/95 hover:bg-blue-50/80 px-5 py-3 text-sm font-bold text-brand-blue shadow-xs transition-all cursor-pointer active:scale-[0.99]"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-brand-blue/30 bg-white/95 hover:bg-blue-50/80 px-5 py-3 text-sm font-bold text-brand-blue shadow-xs transition-all cursor-pointer active:scale-[0.99]"
                   >
                     <Phone size={15} className="text-brand-blue" />
                     <span>{secondaryText}</span>
@@ -344,7 +344,7 @@ export default function PageHeroBanner({
 
             {/* LAYER 2: FOREGROUND IMAGE / MOBILE PREVIEW */}
             <div
-              className="lg:col-span-5 relative flex items-center justify-center lg:justify-[var(--hero-justify)] min-h-[180px] lg:min-h-0 pointer-events-auto"
+              className="order-1 lg:order-2 lg:col-span-5 relative flex items-center justify-center lg:justify-[var(--hero-justify)] min-h-[180px] lg:min-h-0 pointer-events-auto"
               style={{
                 "--hero-justify": justify,
                 zIndex: cfg.mainZ || 10,

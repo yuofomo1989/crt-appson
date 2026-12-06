@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 
 import initialSiteSettings from "@/data/site_settings_db.json";
+import initialArticles from "@/data/articles_summary.json";
 
 const openModal = (title = "Book a Free Consultation") => {
   if (typeof window !== "undefined") {
@@ -69,6 +70,7 @@ export default function CourseDetailsClient({ course, schedules = [] }) {
   const router = useRouter();
 
   const [siteSettings, setSiteSettings] = useState(initialSiteSettings || {});
+  const [articles, setArticles] = useState(initialArticles || []);
   const currentCourse = course || {};
 
   // Interactive training enrollment state
@@ -78,19 +80,30 @@ export default function CourseDetailsClient({ course, schedules = [] }) {
   const [selectedBatchIdx, setSelectedBatchIdx] = useState(0);
   const [showAllBatches, setShowAllBatches] = useState(false);
 
-  // 6 Tabs: "overview" | "curriculum" | "included" | "instructor" | "reviews" | "faqs"
+  // 5 Tabs: "overview" | "included" | "curriculum" | "reviews" | "faqs"
   const [activeTab, setActiveTab] = useState("overview");
+  const [mobileTabMenuOpen, setMobileTabMenuOpen] = useState(false);
   const [expandedModules, setExpandedModules] = useState({ 0: true });
   const [expandedFaqs, setExpandedFaqs] = useState({ 0: true });
 
   // Learner testimonial carousel state
   const [reviewIdx, setReviewIdx] = useState(0);
 
+  // Auto-scrolling Resources carousel state
+  const [resourceIdx, setResourceIdx] = useState(0);
+  const [isResourcePaused, setIsResourcePaused] = useState(false);
+
   useEffect(() => {
     async function fetchSettings() {
       try {
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || "/api";
-        const sRes = await fetch(`${apiUrl}/settings/`).then(r => r.json()).catch(() => null);
+        const [aRes, sRes] = await Promise.all([
+          fetch(`${apiUrl}/articles`).then(r => r.json()).catch(() => null),
+          fetch(`${apiUrl}/settings/`).then(r => r.json()).catch(() => null)
+        ]);
+        if (aRes && aRes.status === "success" && Array.isArray(aRes.data) && aRes.data.length > 0) {
+          setArticles(aRes.data);
+        }
         if (sRes && sRes.status === "success" && sRes.data) {
           setSiteSettings(sRes.data);
         }
@@ -135,6 +148,45 @@ export default function CourseDetailsClient({ course, schedules = [] }) {
   };
 
   const courseAcronym = getAcronym();
+
+  // Related Resources / Blogs for Auto-Scrolling Card
+  const relatedResources = React.useMemo(() => {
+    const keyword = courseAcronym.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+    const matched = (articles || []).filter(
+      (a) =>
+        (a.title || "").toLowerCase().includes(keyword) ||
+        (a.category_name || "")
+          .toLowerCase()
+          .includes((currentCourse.category_name || "project").split(" ")[0].toLowerCase())
+    );
+    const list = matched.length >= 4 ? matched.slice(0, 5) : (articles || []).slice(0, 5);
+    const fallbackImages = [
+      "/article_green_project_hero.jpg",
+      "/images/about_us_professionals.jpg",
+      "/article_green_project_hero.jpg"
+    ];
+    return list.map((art, i) => ({
+      title: art.title || "Certification Study Guide & Exam Tips",
+      description: String(art.description || "Key exam strategies and career insights to help you succeed.")
+        .replace(/&reg;/g, "®")
+        .replace(/&rsquo;|&#39;|&apos;/g, "'")
+        .replace(/&amp;/g, "&"),
+      slug: art.slug || "pmp-certification-complete-guide",
+      image: art.image || fallbackImages[i % fallbackImages.length],
+      date: art.created_at
+        ? new Date(art.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+        : "Oct 2026",
+      readTime: `${7 - (i % 3)} min read`
+    }));
+  }, [articles, courseAcronym, currentCourse.category_name]);
+
+  useEffect(() => {
+    if (isResourcePaused || relatedResources.length <= 1) return;
+    const timer = setInterval(() => {
+      setResourceIdx((prev) => (prev + 1) % relatedResources.length);
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [isResourcePaused, relatedResources.length]);
   const displayCourseTitle = currentCourse.title || "PMP® Certification Exam Preparation Training";
   const shortCourseTitle = displayCourseTitle.includes("Exam Preparation")
     ? `${courseAcronym} Certification Training`
@@ -1078,32 +1130,89 @@ export default function CourseDetailsClient({ course, schedules = [] }) {
           ==================================================================== */}
       <section className="py-4 px-4 md:px-6">
         <div className="max-w-7xl mx-auto space-y-6">
-          {/* 5 Underline Tabs Bar (Overview, What's Included, Curriculum, Reviews, FAQs) */}
-          <div className="border-b border-slate-200 flex items-center gap-6 sm:gap-8 overflow-x-auto no-scrollbar">
-            {[
+          {/* Mobile Dropdown Tab Selector (Matches Client Reference) */}
+          {(() => {
+            const courseTabs = [
               { id: "overview", label: "Overview" },
               { id: "included", label: "What's Included" },
               { id: "curriculum", label: "Curriculum" },
               { id: "reviews", label: "Reviews" },
               { id: "faqs", label: "FAQs" }
-            ].map((tab) => {
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`pb-3 text-xs sm:text-sm font-extrabold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
-                    isActive
-                      ? "border-[#0066FF] text-[#0066FF]"
-                      : "border-transparent text-slate-600 hover:text-[#0B1E33]"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+            ];
+            const activeTabLabel =
+              courseTabs.find((t) => t.id === activeTab)?.label || "Overview";
+
+            return (
+              <>
+                <div className="md:hidden">
+                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setMobileTabMenuOpen((prev) => !prev)}
+                      className="w-full px-4 py-3.5 flex items-center justify-between text-left text-sm font-black text-[#0B1E33] cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-[#0066FF]" />
+                        <span>{activeTabLabel}</span>
+                      </span>
+                      {mobileTabMenuOpen ? (
+                        <ChevronUp size={18} className="text-[#0066FF]" />
+                      ) : (
+                        <ChevronDown size={18} className="text-slate-500" />
+                      )}
+                    </button>
+
+                    {mobileTabMenuOpen && (
+                      <div className="border-t border-slate-100 divide-y divide-slate-100 bg-white">
+                        {courseTabs.map((tab) => {
+                          const isActive = activeTab === tab.id;
+                          return (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => {
+                                setActiveTab(tab.id);
+                                setMobileTabMenuOpen(false);
+                              }}
+                              className={`w-full px-4 py-3.5 text-left text-sm flex items-center justify-between transition-colors cursor-pointer ${
+                                isActive
+                                  ? "bg-[#F2F7FF] text-[#0066FF] font-black"
+                                  : "text-slate-700 font-semibold hover:bg-slate-50"
+                              }`}
+                            >
+                              <span>{tab.label}</span>
+                              {isActive && <Check size={15} className="text-[#0066FF]" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Desktop 5 Underline Tabs Bar (Overview, What's Included, Curriculum, Reviews, FAQs) */}
+                <div className="hidden md:flex border-b border-slate-200 items-center gap-8">
+                  {courseTabs.map((tab) => {
+                    const isActive = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`pb-3 text-sm font-extrabold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                          isActive
+                            ? "border-[#0066FF] text-[#0066FF]"
+                            : "border-transparent text-slate-600 hover:text-[#0B1E33]"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            );
+          })()}
 
           {/* TAB 1: OVERVIEW (3-Column Layout: Course Overview + What You'll Learn + 2 ATP/35Hrs Cards) */}
           {activeTab === "overview" && (
@@ -1153,53 +1262,102 @@ export default function CourseDetailsClient({ course, schedules = [] }) {
                 </div>
               </div>
 
-              {/* Right 3 Cols: 2 Stacked Cards (PMI Authorized Training Partner + 35 Contact Hours) */}
+              {/* Right 3 Cols: 2 Stacked Cards (Auto-Scrolling Resources Card + 35 Contact Hours) */}
               <div className="lg:col-span-3 flex flex-col justify-between gap-5">
-                {/* Top Card: PMI Authorized Training Partner (Scaled Up to Fill Space Cleanly) */}
-                <div className="flex-1 bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-2xs text-left flex flex-col justify-center space-y-4">
-                  <div className="flex items-center gap-4">
-                    <svg
-                      width="56"
-                      height="56"
-                      viewBox="0 0 44 44"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="shrink-0"
-                    >
-                      {/* Top-Left: Bold Navy "P" */}
-                      <path
-                        d="M4 4H14.5C18.2 4 20.5 6.1 20.5 9.5C20.5 12.9 18.2 15 14.5 15H9.5V20H4V4ZM9.5 10.8H13.8C15.1 10.8 15.8 10.2 15.8 9.4C15.8 8.6 15.1 8 13.8 8H9.5V10.8Z"
-                        fill="#0B1E33"
-                      />
-                      {/* Top-Right: Orange "M" Bowtie */}
-                      <path
-                        d="M24 4L31.5 11.2V4H32.5V11.2L40 4V20L32.5 12.8V20H31.5V12.8L24 20V4Z"
-                        fill="#FF6100"
-                      />
-                      {/* Bottom-Left: Cyan/Teal "I" Hourglass */}
-                      <path
-                        d="M4 24H20V26.5L14.5 32L20 37.5V40H4V37.5L9.5 32L4 26.5V24Z"
-                        fill="#00B5D8"
-                      />
-                      {/* Bottom-Right: Purple Diagonal X-Cross + 4 Dots */}
-                      <path
-                        d="M25.5 24L32 30.5L38.5 24L40 25.5L33.5 32L40 38.5L38.5 40L32 33.5L25.5 40L24 38.5L30.5 32L24 25.5L25.5 24Z"
-                        fill="#7C3AED"
-                      />
-                      <circle cx="32" cy="25.8" r="1.5" fill="#7C3AED" />
-                      <circle cx="32" cy="38.2" r="1.5" fill="#7C3AED" />
-                      <circle cx="25.8" cy="32" r="1.5" fill="#7C3AED" />
-                      <circle cx="38.2" cy="32" r="1.5" fill="#7C3AED" />
-                    </svg>
-                    <h4 className="text-xl sm:text-[21px] font-black text-[#0B1E33] leading-[1.2]">
-                      PMI® Authorized
-                      <br />
-                      Training Partner
-                    </h4>
+                {/* Top Card: Auto-Scrolling Resources & Articles */}
+                <div
+                  onMouseEnter={() => setIsResourcePaused(true)}
+                  onMouseLeave={() => setIsResourcePaused(false)}
+                  onTouchStart={() => setIsResourcePaused(true)}
+                  onTouchEnd={() => setTimeout(() => setIsResourcePaused(false), 3000)}
+                  className="flex-1 bg-white rounded-3xl border border-slate-200/80 p-5 shadow-2xs text-left flex flex-col justify-between space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#0066FF] flex items-center justify-center shrink-0">
+                        <FileText size={14} />
+                      </div>
+                      <h4 className="text-sm font-black text-[#0B1E33]">Resources</h4>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setResourceIdx(
+                            (prev) => (prev - 1 + relatedResources.length) % Math.max(1, relatedResources.length)
+                          )
+                        }
+                        aria-label="Previous Resource"
+                        className="w-6 h-6 rounded-full border border-slate-200 hover:border-[#0066FF] text-slate-500 hover:text-[#0066FF] flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <ChevronLeft size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setResourceIdx((prev) => (prev + 1) % Math.max(1, relatedResources.length))
+                        }
+                        aria-label="Next Resource"
+                        className="w-6 h-6 rounded-full border border-slate-200 hover:border-[#0066FF] text-slate-500 hover:text-[#0066FF] flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <ChevronRight size={13} />
+                      </button>
+                    </div>
                   </div>
-                  <p className="text-sm sm:text-[15px] text-slate-600 font-medium leading-relaxed">
-                    Train with a trusted, PMI® authorized training partner.
-                  </p>
+
+                  {(() => {
+                    const activeRes = relatedResources[resourceIdx % Math.max(1, relatedResources.length)];
+                    if (!activeRes) return null;
+                    return (
+                      <Link
+                        href={`/blog/${activeRes.slug}`}
+                        className="group block space-y-2.5 flex-1"
+                      >
+                        <div className="w-full h-24 rounded-xl overflow-hidden bg-slate-100 border border-slate-200/70">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={activeRes.image}
+                            alt={activeRes.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            onError={(e) => {
+                              e.target.src = "/article_green_project_hero.jpg";
+                            }}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <h5 className="text-xs sm:text-[13px] font-black text-[#0B1E33] group-hover:text-[#0066FF] transition-colors line-clamp-2 leading-snug">
+                            {activeRes.title}
+                          </h5>
+                          <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 pt-0.5">
+                            <span>{activeRes.readTime}</span>
+                            <span className="text-[#0066FF] inline-flex items-center gap-0.5">
+                              Read More <ArrowRight size={10} />
+                            </span>
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })()}
+
+                  {/* Pagination Dots + View All */}
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <div className="flex items-center gap-1">
+                      {relatedResources.map((_, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setResourceIdx(idx)}
+                          aria-label={`Resource ${idx + 1}`}
+                          className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                            resourceIdx === idx ? "w-4 bg-[#0066FF]" : "w-1.5 bg-slate-300"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <Link href="/resources" className="text-[11px] font-extrabold text-[#0066FF] hover:underline">
+                      View All →
+                    </Link>
+                  </div>
                 </div>
 
                 {/* Bottom Card: 35 Contact Hours (Scaled Up to Match & Fill Space Cleanly) */}

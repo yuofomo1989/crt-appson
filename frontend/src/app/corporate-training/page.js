@@ -45,7 +45,8 @@ const POPULAR_CORP_CERTS = [
   { name: "Agile (PMI-ACP®)", slug: "pmi-acp-certification", icon: "agile" },
   { name: "ITIL® 4", slug: "itil-4-foundation", icon: "itil" },
   { name: "CISSP®", slug: "cissp-certification", icon: "cissp" },
-  { name: "Salesforce", slug: "pmp-certification", icon: "cloud" }
+  { name: "Salesforce", slug: "salesforce-certification", icon: "cloud" },
+  { name: "CISA®", slug: "cisa-certification", icon: "cisa" }
 ];
 
 const REQUESTED_PROGRAMS = [
@@ -286,7 +287,7 @@ export default function CorporateTrainingPage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
           {POPULAR_CORP_CERTS.map((cert) => (
             <Link
               key={cert.name}
@@ -310,6 +311,7 @@ export default function CorporateTrainingPage() {
               )}
               {cert.icon === "cissp" && <ShieldCheck size={16} className="text-[#16a34a] shrink-0" />}
               {cert.icon === "cloud" && <Cloud size={16} className="text-[#0284c7] shrink-0" />}
+              {cert.icon === "cisa" && <Award size={16} className="text-[#e11d48] shrink-0" />}
               <span className="truncate">{cert.name}</span>
             </Link>
           ))}
