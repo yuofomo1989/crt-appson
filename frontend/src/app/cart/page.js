@@ -189,7 +189,7 @@ export default function CartPage() {
           <div className="grid lg:grid-cols-12 gap-8 items-start">
             
             {/* Left: Cart Items List */}
-            <div className="lg:col-span-8 space-y-6">
+            <div className="order-2 lg:order-1 lg:col-span-8 space-y-6">
               <div className="bg-white rounded-3xl border border-gray-200/90 p-6 md:p-8 shadow-xs space-y-6">
                 <div className="flex items-center justify-between border-b border-gray-100 pb-4">
                   <h2 className="text-xl font-black text-brand-navy">
@@ -281,7 +281,7 @@ export default function CartPage() {
             </div>
 
             {/* Right: Order Summary */}
-            <div className="lg:col-span-4">
+            <div className="order-1 lg:order-2 lg:col-span-4">
               <div className="bg-white rounded-3xl border border-gray-200/90 p-6 md:p-8 shadow-xs space-y-6 sticky top-24">
                 <h3 className="text-base font-black text-brand-navy border-b border-gray-100 pb-3">
                   Order Summary

@@ -289,9 +289,9 @@ export default function Checkout() {
 
         {/* Active Checkout 12-Column Split Grid */}
         {cartItem && (
-          <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* LEFT COLUMN (7 Cols): Information + Payment Method */}
-            <div className="lg:col-span-7 space-y-4">
+          <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_1fr] gap-5 items-start">
+            {/* LEFT COLUMN ON DESKTOP / SECOND ON MOBILE (7 Cols): Information + Payment Method */}
+            <div className="order-2 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-1 lg:row-span-2 space-y-4">
               {/* Outer Card 1: Enter Your Information */}
               <div className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-7 shadow-sm space-y-5">
                 {/* Section Header */}
@@ -720,8 +720,8 @@ export default function Checkout() {
               </div>
             </div>
 
-            {/* RIGHT COLUMN (5 Cols): Order Summary + Need Help + Secure & Trusted Checkout */}
-            <div className="lg:col-span-5 space-y-4">
+            {/* ORDER SUMMARY (TOP ON MOBILE, TOP-RIGHT ON DESKTOP) */}
+            <div className="order-1 lg:order-none lg:col-span-5 lg:col-start-8 lg:row-start-1 space-y-4">
               {/* Card 1: Order Summary */}
               <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm space-y-5">
                 <div className="flex items-center gap-2.5">
@@ -817,7 +817,10 @@ export default function Checkout() {
                   </p>
                 </div>
               </div>
+            </div>
 
+            {/* NEED HELP & TRUST BADGES (BOTTOM ON MOBILE AFTER PAYMENT, UNDER ORDER SUMMARY ON DESKTOP) */}
+            <div className="order-3 lg:order-none lg:col-span-5 lg:col-start-8 lg:row-start-2 space-y-4">
               {/* Card 2: Need Help? */}
               <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm space-y-4">
                 <div className="flex items-center gap-3">

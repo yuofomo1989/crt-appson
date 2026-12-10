@@ -51,7 +51,7 @@ function EnrollContent() {
   const [selectedFormat, setSelectedFormat] = useState("All Formats");
   const [selectedDateRange, setSelectedDateRange] = useState("All Dates");
   const [selectedMonthTab, setSelectedMonthTab] = useState("December 2026");
-  const [selectedTrackFilter, setSelectedTrackFilter] = useState("All Tracks");
+  const [selectedAvailabilityFilter, setSelectedAvailabilityFilter] = useState("All Classes");
   const [activeTab, setActiveTab] = useState("live"); // "live" | "self" | "inperson"
   const [showAllLive, setShowAllLive] = useState(true);
   const [showAllInPerson, setShowAllInPerson] = useState(true);
@@ -502,46 +502,48 @@ function EnrollContent() {
               ? selectedCourse
               : "PMP® Certification Exam Preparation Training";
           const activeAcronym = getAcronym(activeCourseName);
-          const isInPersonMode = activeTab === "inperson" || selectedFormat === "In-Person";
+          const isSelfLearningMode = activeTab === "self" || selectedFormat === "Self Learning";
+          const isInPersonMode =
+            !isSelfLearningMode && (activeTab === "inperson" || selectedFormat === "In-Person");
           const activeCityName =
             !selectedCity || selectedCity === "All Cities" ? "New York, NY" : selectedCity;
-          const activePrice = isInPersonMode ? 1799 : 999;
+          const activePrice = isSelfLearningMode ? 699 : isInPersonMode ? 1799 : 999;
 
           const monthlyCatalog = {
             "December 2026": [
-              { week: "Week 1", dates: "Dec 01 – Dec 04, 2026", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "6 Seats Left", statusType: "open" },
+              { week: "Week 1", dates: "Dec 01 – Dec 04, 2026", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Sold Out", statusType: "sold_out" },
               { week: "Week 1 (Weekend)", dates: "Dec 05 – Dec 20, 2026", days: "Sat – Sun (3 Weekends)", track: "Weekend (Sat–Sun)", time: "9:00 AM – 4:00 PM", tz: "Eastern Time (ET)", duration: "6 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
-              { week: "Week 2", dates: "Dec 07 – Dec 10, 2026", days: "Mon – Thu", track: "Mon–Thu Bootcamp", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
+              { week: "Week 2", dates: "Dec 07 – Dec 10, 2026", days: "Mon – Thu", track: "Mon–Thu Bootcamp", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Sold Out", statusType: "sold_out" },
               { week: "Week 2", dates: "Dec 08 – Dec 11, 2026", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
-              { week: "Week 2 (Evening)", dates: "Dec 07 – Dec 18, 2026", days: "Mon – Fri (2 Weeks)", track: "Evening Track", time: "6:00 PM – 9:30 PM", tz: "Eastern Time (ET)", duration: "10 Evenings", hours: "35 Contact Hours", seats: "8 Seats Left", statusType: "open" },
+              { week: "Week 2 (Evening)", dates: "Dec 07 – Dec 18, 2026", days: "Mon – Fri (2 Weeks)", track: "Evening Track", time: "6:00 PM – 9:30 PM", tz: "Eastern Time (ET)", duration: "10 Evenings", hours: "35 Contact Hours", seats: "Limited Seats", statusType: "fast" },
               { week: "Week 3", dates: "Dec 14 – Dec 17, 2026", days: "Mon – Thu", track: "Mon–Thu Bootcamp", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "4 Seats Left", statusType: "fast" },
               { week: "Week 3", dates: "Dec 15 – Dec 18, 2026", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Filling Fast", statusType: "fast" },
               { week: "Week 4", dates: "Dec 21 – Dec 24, 2026", days: "Mon – Thu", track: "Mon–Thu Bootcamp", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
               { week: "Week 5", dates: "Dec 28 – Dec 31, 2026", days: "Mon – Thu", track: "Mon–Thu Bootcamp", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" }
             ],
             "January 2027": [
-              { week: "Week 1", dates: "Jan 05 – Jan 08, 2027", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
+              { week: "Week 1", dates: "Jan 05 – Jan 08, 2027", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Sold Out", statusType: "sold_out" },
               { week: "Week 1 (Weekend)", dates: "Jan 09 – Jan 24, 2027", days: "Sat – Sun (3 Weekends)", track: "Weekend (Sat–Sun)", time: "9:00 AM – 4:00 PM", tz: "Eastern Time (ET)", duration: "6 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
               { week: "Week 2", dates: "Jan 11 – Jan 14, 2027", days: "Mon – Thu", track: "Mon–Thu Bootcamp", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
               { week: "Week 2", dates: "Jan 12 – Jan 15, 2027", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
-              { week: "Week 2 (Evening)", dates: "Jan 11 – Jan 22, 2027", days: "Mon – Fri (2 Weeks)", track: "Evening Track", time: "6:00 PM – 9:30 PM", tz: "Eastern Time (ET)", duration: "10 Evenings", hours: "35 Contact Hours", seats: "7 Seats Left", statusType: "open" },
+              { week: "Week 2 (Evening)", dates: "Jan 11 – Jan 22, 2027", days: "Mon – Fri (2 Weeks)", track: "Evening Track", time: "6:00 PM – 9:30 PM", tz: "Eastern Time (ET)", duration: "10 Evenings", hours: "35 Contact Hours", seats: "Limited Seats", statusType: "fast" },
               { week: "Week 3", dates: "Jan 19 – Jan 22, 2027", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Filling Fast", statusType: "fast" },
               { week: "Week 4", dates: "Jan 25 – Jan 28, 2027", days: "Mon – Thu", track: "Mon–Thu Bootcamp", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
               { week: "Week 4", dates: "Jan 26 – Jan 29, 2027", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" }
             ],
             "February 2027": [
-              { week: "Week 1", dates: "Feb 02 – Feb 05, 2027", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
+              { week: "Week 1", dates: "Feb 02 – Feb 05, 2027", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Sold Out", statusType: "sold_out" },
               { week: "Week 1 (Weekend)", dates: "Feb 06 – Feb 21, 2027", days: "Sat – Sun (3 Weekends)", track: "Weekend (Sat–Sun)", time: "9:00 AM – 4:00 PM", tz: "Eastern Time (ET)", duration: "6 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
               { week: "Week 2", dates: "Feb 09 – Feb 12, 2027", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
-              { week: "Week 2 (Evening)", dates: "Feb 08 – Feb 19, 2027", days: "Mon – Fri (2 Weeks)", track: "Evening Track", time: "6:00 PM – 9:30 PM", tz: "Eastern Time (ET)", duration: "10 Evenings", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
+              { week: "Week 2 (Evening)", dates: "Feb 08 – Feb 19, 2027", days: "Mon – Fri (2 Weeks)", track: "Evening Track", time: "6:00 PM – 9:30 PM", tz: "Eastern Time (ET)", duration: "10 Evenings", hours: "35 Contact Hours", seats: "Limited Seats", statusType: "fast" },
               { week: "Week 3", dates: "Feb 16 – Feb 19, 2027", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Filling Fast", statusType: "fast" },
               { week: "Week 4", dates: "Feb 22 – Feb 25, 2027", days: "Mon – Thu", track: "Mon–Thu Bootcamp", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" }
             ],
             "March 2027": [
-              { week: "Week 1", dates: "Mar 02 – Mar 05, 2027", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
+              { week: "Week 1", dates: "Mar 02 – Mar 05, 2027", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Sold Out", statusType: "sold_out" },
               { week: "Week 1 (Weekend)", dates: "Mar 06 – Mar 21, 2027", days: "Sat – Sun (3 Weekends)", track: "Weekend (Sat–Sun)", time: "9:00 AM – 4:00 PM", tz: "Eastern Time (ET)", duration: "6 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
               { week: "Week 2", dates: "Mar 09 – Mar 12, 2027", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
-              { week: "Week 3", dates: "Mar 16 – Mar 19, 2027", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Filling Fast", statusType: "fast" },
+              { week: "Week 3", dates: "Mar 16 – Mar 19, 2027", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Limited Seats", statusType: "fast" },
               { week: "Week 4", dates: "Mar 22 – Mar 25, 2027", days: "Mon – Thu", track: "Mon–Thu Bootcamp", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
               { week: "Week 4 (Evening)", dates: "Mar 15 – Mar 26, 2027", days: "Mon – Fri (2 Weeks)", track: "Evening Track", time: "6:00 PM – 9:30 PM", tz: "Eastern Time (ET)", duration: "10 Evenings", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" }
             ]
@@ -559,9 +561,11 @@ function EnrollContent() {
                 }));
 
           const filteredMonthBatches =
-            selectedTrackFilter === "All Tracks"
-              ? rawMonthBatches
-              : rawMonthBatches.filter((b) => b.track === selectedTrackFilter);
+            selectedAvailabilityFilter === "Limited Seats"
+              ? rawMonthBatches.filter((b) => b.statusType === "fast")
+              : selectedAvailabilityFilter === "Sold Out"
+              ? rawMonthBatches.filter((b) => b.statusType === "sold_out")
+              : rawMonthBatches;
 
           return (
             <section
@@ -582,15 +586,31 @@ function EnrollContent() {
                   <h2 className="text-xl sm:text-2xl font-black text-[#0B1E33] tracking-tight pt-1">
                     {activeCourseName} —{" "}
                     <span className="text-[#0066FF]">
-                      {selectedMonthTab === "All Months" ? "All Upcoming Monthly Batches" : `${selectedMonthTab} Schedule`}
+                      {isSelfLearningMode
+                        ? "Self-Paced Learning"
+                        : selectedMonthTab === "All Months"
+                        ? "All Upcoming Monthly Batches"
+                        : `${selectedMonthTab} Schedule`}
                     </span>
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                    Showing all {filteredMonthBatches.length} scheduled batches for{" "}
-                    <strong className="text-[#0B1E33]">
-                      {isInPersonMode ? `In-Person Classroom (${activeCityName})` : "Live Online Virtual Classroom"}
-                    </strong>
-                    . Pick any week, weekend, or evening cohort below.
+                    {isSelfLearningMode ? (
+                      <>
+                        Instant-access on-demand training for{" "}
+                        <strong className="text-[#0B1E33]">Self Learning</strong>. Start immediately
+                        and learn at your own pace.
+                      </>
+                    ) : (
+                      <>
+                        Showing all {filteredMonthBatches.length} scheduled batches for{" "}
+                        <strong className="text-[#0B1E33]">
+                          {isInPersonMode
+                            ? `In-Person Classroom (${activeCityName})`
+                            : "Live Online Virtual Classroom"}
+                        </strong>
+                        . Pick any week, weekend, or evening cohort below.
+                      </>
+                    )}
                   </p>
                 </div>
 
@@ -648,14 +668,14 @@ function EnrollContent() {
 
                 {/* Format Switcher & City Selector */}
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                  <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1 border border-slate-200">
                     <button
                       type="button"
                       onClick={() => {
                         setActiveTab("inperson");
                         setSelectedFormat("In-Person");
                       }}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 ${
                         isInPersonMode
                           ? "bg-white text-[#0066FF] shadow-2xs"
                           : "text-slate-600 hover:text-[#0B1E33]"
@@ -670,14 +690,29 @@ function EnrollContent() {
                         setActiveTab("live");
                         setSelectedFormat("Live Online");
                       }}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 ${
-                        !isInPersonMode
+                      className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 ${
+                        !isInPersonMode && !isSelfLearningMode
                           ? "bg-white text-[#0066FF] shadow-2xs"
                           : "text-slate-600 hover:text-[#0B1E33]"
                       }`}
                     >
                       <Laptop size={14} />
                       <span>Live Online ($999)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("self");
+                        setSelectedFormat("Self Learning");
+                      }}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 ${
+                        isSelfLearningMode
+                          ? "bg-white text-[#0066FF] shadow-2xs"
+                          : "text-slate-600 hover:text-[#0B1E33]"
+                      }`}
+                    >
+                      <Play size={14} />
+                      <span>Self Learning ($699)</span>
                     </button>
                   </div>
 
@@ -710,135 +745,243 @@ function EnrollContent() {
                 </div>
               </div>
 
-              {/* Schedule Track Filter Pills */}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-xs font-extrabold text-slate-500 mr-1">Filter by Track:</span>
-                {[
-                  "All Tracks",
-                  "Weekday (Tue–Fri)",
-                  "Mon–Thu Bootcamp",
-                  "Weekend (Sat–Sun)",
-                  "Evening Track"
-                ].map((tr) => {
-                  const isTrackActive = selectedTrackFilter === tr;
-                  return (
-                    <button
-                      key={tr}
-                      type="button"
-                      onClick={() => setSelectedTrackFilter(tr)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border ${
-                        isTrackActive
-                          ? "bg-[#0B1E33] text-white border-[#0B1E33]"
-                          : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
-                      }`}
-                    >
-                      {tr}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Full Monthly Batches Table / List (12-Column Strict Aligned Grid) */}
-              <div className="rounded-2xl border border-slate-200/90 overflow-hidden divide-y divide-slate-200/70">
-                {filteredMonthBatches.map((batch, bIdx) => (
-                  <div
-                    key={bIdx}
-                    className="p-4 sm:px-5 sm:py-4 grid grid-cols-1 lg:grid-cols-12 items-center gap-3.5 bg-white hover:bg-[#F4F8FF] transition-colors"
-                  >
-                    {/* Col 1 (4 Cols): Week Badge + Dates + Track */}
-                    <div className="lg:col-span-4 flex items-center gap-3.5">
-                      <div className="w-14 h-12 rounded-xl bg-blue-50 border border-blue-100 text-[#0066FF] flex flex-col items-center justify-center shrink-0">
-                        <span className="text-[10px] font-black uppercase">
-                          {batch.dates.split(" ")[0]}
-                        </span>
-                        <span className="text-sm font-black leading-none mt-0.5">
-                          {batch.dates.split(" ")[1]}
-                        </span>
-                      </div>
-                      <div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                            {batch.week}
-                          </span>
-                          <span className="text-[10px] font-bold text-[#0066FF]">
-                            • {batch.track}
-                          </span>
-                        </div>
-                        <p className="text-sm font-black text-[#0B1E33] mt-0.5">
-                          {batch.dates}
-                        </p>
-                        <p className="text-[11px] text-slate-500 font-medium">
-                          ({batch.days}) •{" "}
-                          {isInPersonMode ? `Classroom – ${activeCityName}` : "Live Online Classroom"}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Col 2 (2 Cols): Time */}
-                    <div className="lg:col-span-2 flex items-start gap-2">
-                      <Clock size={14} className="text-[#0066FF] shrink-0 mt-0.5" />
-                      <div>
-                        <p className="text-xs font-extrabold text-[#0B1E33] whitespace-nowrap">
-                          {batch.time}
-                        </p>
-                        <p className="text-[11px] text-slate-500 font-medium">
-                          {batch.tz}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Col 3 (2 Cols): Duration & Contact Hours */}
-                    <div className="lg:col-span-2 flex items-start gap-2">
-                      <Calendar size={14} className="text-[#0066FF] shrink-0 mt-0.5" />
-                      <div>
-                        <p className="text-xs font-extrabold text-[#0B1E33]">
-                          {batch.duration}
-                        </p>
-                        <p className="text-[11px] text-slate-500 font-medium">
-                          ({batch.hours})
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Col 4 (4 Cols): Status Badge + Price + Enroll Button */}
-                    <div className="lg:col-span-4 flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
-                      <span
-                        className={`w-[126px] text-center py-1 rounded-full text-[11px] font-extrabold shrink-0 ${
-                          batch.statusType === "fast"
-                            ? "bg-amber-50 text-amber-700 border border-amber-200"
-                            : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                        }`}
-                      >
-                        {batch.seats}
+              {isSelfLearningMode ? (
+                <div className="rounded-2xl border border-blue-200 bg-gradient-to-br from-[#F8FBFF] to-white p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold border border-emerald-200">
+                        Instant Access • Start Anytime
                       </span>
-
-                      <div className="text-base font-black text-[#0B1E33] whitespace-nowrap">
-                        ${activePrice.toLocaleString()}{" "}
-                        <span className="text-[11px] font-bold text-slate-500">USD</span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleAddToCart(
-                            activeCourseName,
-                            isInPersonMode
-                              ? `In-Person Classroom (${activeCityName})`
-                              : "Live Online Class",
-                            activePrice,
-                            batch.dates,
-                            isInPersonMode ? activeCityName : "Live Virtual Classroom"
-                          )
-                        }
-                        className="px-4 py-2.5 rounded-xl bg-[#FF6B00] hover:bg-orange-600 text-white font-extrabold text-xs shadow-sm shadow-orange-500/20 transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
-                      >
-                        <span>Enroll Now</span>
-                        <ArrowRight size={13} />
-                      </button>
+                      <span className="px-3 py-1 rounded-full bg-blue-50 text-[#0066FF] text-[11px] font-extrabold border border-blue-200">
+                        180-Day 24/7 LMS Access
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-black text-[#0B1E33]">
+                        {activeCourseName} — Self-Paced Learning
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1">
+                        Complete on-demand video curriculum, practice exams, and downloadable study guides.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-semibold text-slate-700 pt-1">
+                      <span className="flex items-center gap-2">
+                        <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
+                        On-demand HD video lessons (35 Contact Hours)
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
+                        Full-length practice exams &amp; mock tests
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
+                        Downloadable study guides &amp; templates
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
+                        Course completion certificate included
+                      </span>
                     </div>
                   </div>
-                ))}
-              </div>
+
+                  <div className="flex flex-row lg:flex-col items-center lg:items-end justify-between gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-200 shrink-0">
+                    <div className="text-left lg:text-right">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        One-Time Fee
+                      </p>
+                      <p className="text-2xl font-black text-[#0B1E33]">
+                        $699 <span className="text-xs font-bold text-slate-500">USD</span>
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleAddToCart(
+                          activeCourseName,
+                          "Self Learning (On-Demand)",
+                          699,
+                          "Instant Access (180 Days)",
+                          "Self-Paced Online"
+                        )
+                      }
+                      className="px-5 py-3 rounded-xl bg-[#FF6B00] hover:bg-orange-600 text-white font-extrabold text-xs shadow-sm shadow-orange-500/20 transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      <span>Enroll Now</span>
+                      <ArrowRight size={14} />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* Availability Filter Pills */}
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <span className="text-xs font-extrabold text-slate-500 mr-1">Filter:</span>
+                    {[
+                      "All Classes",
+                      "Limited Seats",
+                      "Sold Out"
+                    ].map((flt) => {
+                      const isFilterActive = selectedAvailabilityFilter === flt;
+                      return (
+                        <button
+                          key={flt}
+                          type="button"
+                          onClick={() => setSelectedAvailabilityFilter(flt)}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border ${
+                            isFilterActive
+                              ? "bg-[#0B1E33] text-white border-[#0B1E33]"
+                              : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+                          }`}
+                        >
+                          {flt}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Full Monthly Batches Table / List (12-Column Strict Aligned Grid) */}
+                  <div className="rounded-2xl border border-slate-200/90 overflow-hidden divide-y divide-slate-200/70">
+                    {filteredMonthBatches.map((batch, bIdx) => (
+                      <div
+                        key={bIdx}
+                        className="p-4 sm:px-5 sm:py-4 grid grid-cols-1 lg:grid-cols-12 items-center gap-3.5 bg-white hover:bg-[#F4F8FF] transition-colors"
+                      >
+                        {/* Col 1 (4 Cols): Week Badge + Dates + Track */}
+                        <div className="lg:col-span-4 flex items-center gap-3.5">
+                          <div className="w-14 h-12 rounded-xl bg-blue-50 border border-blue-100 text-[#0066FF] flex flex-col items-center justify-center shrink-0">
+                            <span className="text-[10px] font-black uppercase">
+                              {batch.dates.split(" ")[0]}
+                            </span>
+                            <span className="text-sm font-black leading-none mt-0.5">
+                              {batch.dates.split(" ")[1]}
+                            </span>
+                          </div>
+                          <div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                                {batch.week}
+                              </span>
+                              <span className="text-[10px] font-bold text-[#0066FF]">
+                                • {batch.track}
+                              </span>
+                            </div>
+                            <p className="text-sm font-black text-[#0B1E33] mt-0.5">
+                              {batch.dates}
+                            </p>
+                            <p className="text-[11px] text-slate-500 font-medium">
+                              ({batch.days}) •{" "}
+                              {isInPersonMode ? `Classroom – ${activeCityName}` : "Live Online Classroom"}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Col 2 (2 Cols): Time */}
+                        <div className="lg:col-span-2 flex items-start gap-2">
+                          <Clock size={14} className="text-[#0066FF] shrink-0 mt-0.5" />
+                          <div>
+                            <p className="text-xs font-extrabold text-[#0B1E33] whitespace-nowrap">
+                              {batch.time}
+                            </p>
+                            <p className="text-[11px] text-slate-500 font-medium">
+                              {batch.tz}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Col 3 (2 Cols): Duration & Contact Hours */}
+                        <div className="lg:col-span-2 flex items-start gap-2">
+                          <Calendar size={14} className="text-[#0066FF] shrink-0 mt-0.5" />
+                          <div>
+                            <p className="text-xs font-extrabold text-[#0B1E33]">
+                              {batch.duration}
+                            </p>
+                            <p className="text-[11px] text-slate-500 font-medium">
+                              ({batch.hours})
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Col 4 (4 Cols): Status Badge + Price + Enroll Button */}
+                        <div className="lg:col-span-4 flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+                          <span
+                            className={`w-[126px] text-center py-1 rounded-full text-[11px] font-extrabold shrink-0 ${
+                              batch.statusType === "sold_out"
+                                ? "bg-rose-50 text-rose-600 border border-rose-200"
+                                : batch.statusType === "fast"
+                                ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            }`}
+                          >
+                            {batch.seats}
+                          </span>
+
+                          <div className="text-base font-black text-[#0B1E33] whitespace-nowrap">
+                            ${activePrice.toLocaleString()}{" "}
+                            <span className="text-[11px] font-bold text-slate-500">USD</span>
+                          </div>
+
+                          {batch.statusType === "sold_out" ? (
+                            <button
+                              type="button"
+                              disabled
+                              className="px-4 py-2.5 rounded-xl bg-slate-200 text-slate-500 font-extrabold text-xs cursor-not-allowed shrink-0"
+                            >
+                              Sold Out
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleAddToCart(
+                                  activeCourseName,
+                                  isInPersonMode
+                                    ? `In-Person Classroom (${activeCityName})`
+                                    : "Live Online Class",
+                                  activePrice,
+                                  batch.dates,
+                                  isInPersonMode ? activeCityName : "Live Virtual Classroom"
+                                )
+                              }
+                              className="px-4 py-2.5 rounded-xl bg-[#FF6B00] hover:bg-orange-600 text-white font-extrabold text-xs shadow-sm shadow-orange-500/20 transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+                            >
+                              <span>Enroll Now</span>
+                              <ArrowRight size={13} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Next Month Button at End of Monthly Training Calendar */}
+                  {(() => {
+                    const currentMonthIdx = monthNames.indexOf(selectedMonthTab);
+                    const nextMonthName =
+                      selectedMonthTab === "All Months"
+                        ? monthNames[0]
+                        : monthNames[(currentMonthIdx + 1) % monthNames.length];
+                    return (
+                      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+                        <p className="text-xs text-slate-500 font-medium">
+                          Looking for later dates? View upcoming cohorts for{" "}
+                          <strong className="text-[#0B1E33]">{nextMonthName}</strong>.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedMonthTab(nextMonthName);
+                            scrollToSection("monthly-batch-calendar");
+                          }}
+                          className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#0066FF] hover:bg-blue-700 text-white font-extrabold text-xs shadow-sm shadow-blue-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <span>Next Month ({nextMonthName})</span>
+                          <ArrowRight size={14} />
+                        </button>
+                      </div>
+                    );
+                  })()}
+                </>
+              )}
             </section>
           );
         })()}
@@ -968,76 +1111,7 @@ function EnrollContent() {
           </div>
         </div>
 
-        {/* ====================================================================
-            3. 3 LARGE CARD-STYLE FORMAT TABS (Image 4 Match)
-            ==================================================================== */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Tab 1: Live Online Classes */}
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("live");
-              scrollToSection("live-online-section");
-            }}
-            className={`p-4 rounded-2xl border flex items-center justify-center gap-3.5 transition-all cursor-pointer text-left ${
-              activeTab === "live"
-                ? "bg-[#0066FF] text-white border-[#0066FF] shadow-md shadow-blue-500/20"
-                : "bg-white text-[#0B1E33] border-slate-200/90 hover:border-[#0066FF]"
-            }`}
-          >
-            <Laptop size={22} className={activeTab === "live" ? "text-white" : "text-[#0066FF]"} />
-            <div>
-              <p className="text-sm font-black leading-tight">Live Online Classes ({liveOnlineList.length || 12})</p>
-              <p className={`text-[11px] font-medium ${activeTab === "live" ? "text-blue-100" : "text-slate-500"}`}>
-                Instructor-led, interactive training
-              </p>
-            </div>
-          </button>
-
-          {/* Tab 2: Self Learning */}
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("self");
-              scrollToSection("self-learning-section");
-            }}
-            className={`p-4 rounded-2xl border flex items-center justify-center gap-3.5 transition-all cursor-pointer text-left ${
-              activeTab === "self"
-                ? "bg-[#0066FF] text-white border-[#0066FF] shadow-md shadow-blue-500/20"
-                : "bg-white text-[#0B1E33] border-slate-200/90 hover:border-[#0066FF]"
-            }`}
-          >
-            <GraduationCap size={22} className={activeTab === "self" ? "text-white" : "text-[#0066FF]"} />
-            <div>
-              <p className="text-sm font-black leading-tight">Self Learning (6)</p>
-              <p className={`text-[11px] font-medium ${activeTab === "self" ? "text-blue-100" : "text-slate-500"}`}>
-                Learn at your own pace
-              </p>
-            </div>
-          </button>
-
-          {/* Tab 3: In-Person Classroom */}
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("inperson");
-              scrollToSection("in-person-section");
-            }}
-            className={`p-4 rounded-2xl border flex items-center justify-center gap-3.5 transition-all cursor-pointer text-left ${
-              activeTab === "inperson"
-                ? "bg-[#0066FF] text-white border-[#0066FF] shadow-md shadow-blue-500/20"
-                : "bg-white text-[#0B1E33] border-slate-200/90 hover:border-[#0066FF]"
-            }`}
-          >
-            <Building2 size={22} className={activeTab === "inperson" ? "text-white" : "text-[#0066FF]"} />
-            <div>
-              <p className="text-sm font-black leading-tight">In-Person Classroom ({inPersonList.length || 8})</p>
-              <p className={`text-[11px] font-medium ${activeTab === "inperson" ? "text-blue-100" : "text-slate-500"}`}>
-                Face-to-face training in 120+ cities
-              </p>
-            </div>
-          </button>
-        </div>
+        {/* 3 Large Card-Style Format Tabs hidden — already covered by top scheduler filters */}
 
         {/* ====================================================================
             4. UPCOMING LIVE ONLINE CLASSES (Horizontal Row Cards - Image 4 Match)

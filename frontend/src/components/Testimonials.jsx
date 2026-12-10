@@ -43,7 +43,7 @@ export default function Testimonials({ siteSettings = {} }) {
   const handleMobileScroll = (direction) => {
     const el = scrollRef.current;
     if (!el) return;
-    const step = 300;
+    const step = el.clientWidth + 16;
     if (direction === "right") {
       if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 12) {
         el.scrollTo({ left: 0, behavior: "smooth" });
@@ -65,10 +65,11 @@ export default function Testimonials({ siteSettings = {} }) {
       if (typeof window !== "undefined" && window.innerWidth < 640) {
         const el = scrollRef.current;
         if (el && el.scrollWidth > el.clientWidth + 5) {
+          const step = el.clientWidth + 16;
           if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 12) {
             el.scrollTo({ left: 0, behavior: "smooth" });
           } else {
-            el.scrollBy({ left: 300, behavior: "smooth" });
+            el.scrollBy({ left: step, behavior: "smooth" });
           }
           return;
         }
@@ -164,7 +165,7 @@ export default function Testimonials({ siteSettings = {} }) {
                 setTimeout(() => setIsHovered(false), 4000);
               }}
               aria-label="Previous Story"
-              className="sm:hidden absolute left-0 top-1/2 -translate-y-1/2 z-20 h-9 w-9 rounded-full bg-white/85 hover:bg-white text-slate-500 hover:text-brand-blue border border-gray-200/80 shadow-sm backdrop-blur-xs flex items-center justify-center transition-all cursor-pointer"
+              className="sm:hidden absolute -left-2 top-1/2 -translate-y-1/2 z-20 h-9 w-9 rounded-full bg-white/90 hover:bg-white text-slate-500 hover:text-brand-blue border border-gray-200/80 shadow-sm backdrop-blur-xs flex items-center justify-center transition-all cursor-pointer"
             >
               <ChevronLeft size={18} />
             </button>
@@ -178,19 +179,19 @@ export default function Testimonials({ siteSettings = {} }) {
                 setTimeout(() => setIsHovered(false), 4000);
               }}
               aria-label="Next Story"
-              className="sm:hidden absolute right-0 top-1/2 -translate-y-1/2 z-20 h-9 w-9 rounded-full bg-white/85 hover:bg-white text-slate-500 hover:text-brand-blue border border-gray-200/80 shadow-sm backdrop-blur-xs flex items-center justify-center transition-all cursor-pointer"
+              className="sm:hidden absolute -right-2 top-1/2 -translate-y-1/2 z-20 h-9 w-9 rounded-full bg-white/90 hover:bg-white text-slate-500 hover:text-brand-blue border border-gray-200/80 shadow-sm backdrop-blur-xs flex items-center justify-center transition-all cursor-pointer"
             >
               <ChevronRight size={18} />
             </button>
 
             <div
               ref={scrollRef}
-              className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-3 sm:pb-0 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {visibleTestimonials.map((item, idx) => (
                 <div
                   key={idx}
-                  className="shrink-0 w-[80vw] max-w-[295px] sm:w-auto snap-start bg-white rounded-3xl border border-gray-200/80 p-6 flex flex-col justify-between hover:shadow-xl transition-all duration-500 hover:translate-y-[-4px] text-left space-y-5"
+                  className="shrink-0 w-full sm:w-auto snap-center bg-white rounded-3xl border border-gray-200/80 p-6 flex flex-col justify-between hover:shadow-xl transition-all duration-500 hover:translate-y-[-4px] text-left space-y-5"
                 >
                 <div className="space-y-4">
                   {/* Rating Stars on Left & Badge on Right (Matches Reference Image 1) */}
