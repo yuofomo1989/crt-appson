@@ -40,7 +40,7 @@ export default function Hero({ siteSettings = {} }) {
 
   return (
     <section
-      className="relative w-full overflow-hidden pt-4 sm:pt-5 lg:pt-0 pb-4 lg:pb-0 flex items-center"
+      className="relative w-full overflow-hidden pt-0 lg:pt-0 pb-4 lg:pb-0 flex items-center"
       style={{
         backgroundColor: cfg.bgColor || "#eaf4ff",
         "--hero-min-h": `${cfg.bannerHeight}px`,
@@ -151,7 +151,7 @@ export default function Hero({ siteSettings = {} }) {
         className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 lg:h-[var(--hero-min-h)] lg:min-h-[var(--hero-min-h)] flex items-center pointer-events-none"
         style={{ zIndex: Math.max(cfg.textZ || 30, cfg.mainZ || 10) }}
       >
-        <div className="w-full grid lg:grid-cols-12 gap-6 lg:gap-6 items-center py-2 lg:py-2">
+        <div className="w-full grid lg:grid-cols-12 gap-4 lg:gap-6 items-center pt-0 pb-2 lg:py-2">
           {/* =======================================================
               LAYER 4: TEXT, BUTTONS & TRUSTPILOT BLOCK
              ======================================================= */}
@@ -260,7 +260,7 @@ export default function Hero({ siteSettings = {} }) {
           >
             {/* Mobile / Tablet visual when using full-width overlay banner */}
             {isOverlayMode && !cfg.mainEnabled && (
-              <div className="lg:hidden relative w-full rounded-2xl overflow-hidden shadow-sm">
+              <div className="lg:hidden relative -mx-4 sm:-mx-6 w-[calc(100%+2rem)] sm:w-[calc(100%+3rem)] overflow-hidden">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/uploads/hero_banner_mobile_1794397659.png"
@@ -268,15 +268,21 @@ export default function Hero({ siteSettings = {} }) {
                   draggable={false}
                   className="w-full h-auto block select-none pointer-events-none"
                 />
+                <div
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-14 z-10"
+                  style={{
+                    background: `linear-gradient(to top, ${cfg.bgColor || "#eaf4ff"} 0%, transparent 100%)`,
+                  }}
+                />
               </div>
             )}
 
             {/* Explicit Foreground Image Layer (when enabled or in Split mode) */}
             {(cfg.mainEnabled || !isOverlayMode) && cfg.mainUrl && (
               <div
-                className="relative mx-auto lg:mx-0 max-w-[300px] sm:max-w-[380px] lg:max-w-none lg:translate-x-[var(--mx)] lg:translate-y-[var(--my)]"
+                className="relative -mx-4 sm:-mx-6 lg:mx-0 w-[calc(100%+2rem)] sm:w-[calc(100%+3rem)] lg:w-full lg:max-w-none overflow-hidden lg:overflow-visible lg:translate-x-[var(--mx)] lg:translate-y-[var(--my)]"
                 style={{
-                  width: cfg.width ? `min(100%, ${cfg.width}px)` : "100%",
+                  maxWidth: "none",
                   height: cfg.height
                     ? `${cfg.height}px`
                     : cfg.fit === "cover"
@@ -287,6 +293,35 @@ export default function Hero({ siteSettings = {} }) {
                   "--my": `${cfg.offY}px`,
                 }}
               >
+                {/* Mobile Wave Background so hero image isn't on flat empty space */}
+                {isOverlayMode && cfg.bgUrl && (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={cfg.bgUrl}
+                      alt=""
+                      aria-hidden="true"
+                      draggable={false}
+                      className="lg:hidden absolute inset-0 w-full h-full object-cover object-right opacity-90 pointer-events-none select-none"
+                    />
+                  </>
+                )}
+
+                {/* Mobile Top-Left Stats Badge filling the empty left space */}
+                {cfg.showBadge && (
+                  <div className="lg:hidden absolute top-3 left-3 z-20 flex items-center gap-2 bg-brand-blue/95 backdrop-blur-xs text-white px-3 py-2 rounded-xl shadow-lg border border-white/25 pointer-events-none select-none">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/20 text-white">
+                      <Users size={14} />
+                    </div>
+                    <div className="text-left">
+                      <p className="text-xs font-black leading-tight">{badgeCount}</p>
+                      <p className="text-[9px] text-blue-100 font-semibold leading-tight max-w-[105px]">
+                        {badgeText}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 {cfg.showCircle && (
                   <div className="absolute -top-6 right-4 sm:right-8 w-72 sm:w-96 h-72 sm:h-96 rounded-full bg-[#E5EEF9] -z-10 pointer-events-none"></div>
                 )}
@@ -296,7 +331,7 @@ export default function Hero({ siteSettings = {} }) {
                   src={cfg.mainUrl}
                   alt="Certification Planner Live Training"
                   draggable={false}
-                  className="select-none pointer-events-none block"
+                  className="relative z-10 select-none pointer-events-none block pt-2 lg:pt-0 pl-8 sm:pl-10 lg:pl-0"
                   style={{
                     width: "100%",
                     height: cfg.fit === "cover" || cfg.height ? "100%" : "auto",
@@ -304,6 +339,14 @@ export default function Hero({ siteSettings = {} }) {
                     objectPosition:
                       cfg.fit === "contain" ? "center bottom" : "center center",
                     ...buildEdgeMask(cfg.fade),
+                  }}
+                />
+
+                {/* Seamless bottom fade into hero background on mobile */}
+                <div
+                  className="lg:hidden pointer-events-none absolute inset-x-0 bottom-0 h-14 z-20"
+                  style={{
+                    background: `linear-gradient(to top, ${cfg.bgColor || "#eaf4ff"} 0%, transparent 100%)`,
                   }}
                 />
               </div>
