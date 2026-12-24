@@ -57,7 +57,8 @@ function EnrollContent() {
   const [showAllInPerson, setShowAllInPerson] = useState(true);
 
   const [coursesList, setCoursesList] = useState(initialCourses || []);
-  const [dbSchedules, setDbSchedules] = useState(initialSchedules || []);
+  const [dbSchedules, setDbSchedules] = useState([]);
+  const [schedulesLoaded, setSchedulesLoaded] = useState(false);
   const [siteSettings, setSiteSettings] = useState(initialSiteSettings || {});
 
   useEffect(() => {
@@ -107,6 +108,8 @@ function EnrollContent() {
 
         if (sRes && sRes.status === "success" && Array.isArray(sRes.data) && sRes.data.length > 0) {
           setDbSchedules(sRes.data);
+        } else {
+          setDbSchedules(initialSchedules || []);
         }
         if (cRes && cRes.status === "success" && Array.isArray(cRes.data) && cRes.data.length > 0) {
           setCoursesList(cRes.data);
@@ -115,7 +118,9 @@ function EnrollContent() {
           setSiteSettings(setRes.data);
         }
       } catch (err) {
-        // Fallback to preloaded data
+        setDbSchedules(initialSchedules || []);
+      } finally {
+        setSchedulesLoaded(true);
       }
     };
     fetchData();
@@ -180,7 +185,13 @@ function EnrollContent() {
     });
 
     if (selectedCourse !== "All Courses") {
-      return rawOnline;
+      const seenKeys = new Set();
+      return rawOnline.filter((s) => {
+        const key = `${(s.course_title || "").toLowerCase()}|${s.date_range || s.batch_date || ""}|${s.time || ""}`;
+        if (seenKeys.has(key)) return false;
+        seenKeys.add(key);
+        return true;
+      });
     }
 
     // Group distinct courses first so top rows match Reference Image 4 (PMP®, CAPM®, LSSGB®, etc.)
@@ -660,7 +671,17 @@ function EnrollContent() {
           );
 
           const liveMonthlyCatalog = {};
+          const seenCalendarKeys = new Set();
           effectiveCourseMatchedDb.forEach((s) => {
+            const batchDates = s.date_range || s.batch_date || "Upcoming Dates";
+            const batchTime = s.time || (s.start_time && s.end_time ? `${s.start_time} – ${s.end_time}` : "9:00 AM – 5:00 PM");
+            const batchCity = s.city || activeCityName;
+            const dedupeKey = isInPersonMode
+              ? `${batchDates}|${batchTime}|${batchCity}`
+              : `${batchDates}|${batchTime}|live`;
+            if (seenCalendarKeys.has(dedupeKey)) return;
+            seenCalendarKeys.add(dedupeKey);
+
             const mLabel = extractMonthLabel(s);
             if (!liveMonthlyCatalog[mLabel]) liveMonthlyCatalog[mLabel] = [];
             const rawStatus = String(s.status || s.batch_status || "Open");
@@ -755,7 +776,12 @@ function EnrollContent() {
                     </span>
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                    {isSelfLearningMode ? (
+                    {!schedulesLoaded ? (
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-8 flex flex-col items-center justify-center gap-3 text-center">
+                  <div className="h-6 w-6 rounded-full border-2 border-[#0066FF] border-t-transparent animate-spin" />
+                  <p className="text-xs font-bold text-slate-500">Loading live batch schedules...</p>
+                </div>
+              ) : isSelfLearningMode ? (
                       <>
                         Instant-access on-demand training for{" "}
                         <strong className="text-[#0B1E33]">Self Learning</strong>. Start immediately
@@ -893,7 +919,12 @@ function EnrollContent() {
                 </div>
               </div>
 
-              {isSelfLearningMode ? (
+              {!schedulesLoaded ? (
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-8 flex flex-col items-center justify-center gap-3 text-center">
+                  <div className="h-6 w-6 rounded-full border-2 border-[#0066FF] border-t-transparent animate-spin" />
+                  <p className="text-xs font-bold text-slate-500">Loading live batch schedules...</p>
+                </div>
+              ) : isSelfLearningMode ? (
                 <div className="rounded-2xl border border-blue-200 bg-gradient-to-br from-[#F8FBFF] to-white p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-2">
