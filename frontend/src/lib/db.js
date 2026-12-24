@@ -157,7 +157,26 @@ export async function deleteCategory(id) {
 export async function getCourses() {
   const dbRes = await queryDb('SELECT * FROM courses ORDER BY id ASC');
   if (dbRes.success && dbRes.rows.length > 0) {
-    return dbRes.rows;
+    return dbRes.rows.map((row) => {
+      const jsonMatch =
+        initialCourses.find((c) => c.id === row.id || c.slug === row.slug) || {};
+      return {
+        ...jsonMatch,
+        ...row,
+        price:
+          row.price !== null && row.price !== undefined
+            ? Number(row.price)
+            : jsonMatch.price,
+        original_price:
+          row.original_price !== null && row.original_price !== undefined
+            ? Number(row.original_price)
+            : jsonMatch.original_price,
+        rating:
+          row.rating !== null && row.rating !== undefined
+            ? Number(row.rating)
+            : jsonMatch.rating,
+      };
+    });
   }
   return memoryCourses;
 }
