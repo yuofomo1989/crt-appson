@@ -670,10 +670,29 @@ function EnrollContent() {
             ])
           );
 
+          const formatReadableDate = (raw) => {
+            const str = String(raw || "").trim();
+            const m = str.match(/^(\d{4})-(\d{2})-(\d{2})\s*(?:to|-|–)\s*(\d{4})-(\d{2})-(\d{2})$/i);
+            if (!m) return str;
+            const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const m1 = months[parseInt(m[2], 10) - 1] || "Jan";
+            const m2 = months[parseInt(m[5], 10) - 1] || "Jan";
+            if (m[1] === m[4] && m1 === m2) return `${m1} ${m[3]} – ${m[6]}, ${m[1]}`;
+            if (m[1] === m[4]) return `${m1} ${m[3]} – ${m2} ${m[6]}, ${m[1]}`;
+            return `${m1} ${m[3]}, ${m[1]} – ${m2} ${m[6]}, ${m[4]}`;
+          };
+
+          const extractBadgeParts = (formattedDate) => {
+            const m = String(formattedDate || "").match(/([A-Za-z]{3})\s+(\d{1,2})/);
+            if (m) return { month: m[1].toUpperCase(), day: m[2].padStart(2, "0") };
+            return { month: "OPEN", day: "01" };
+          };
+
           const liveMonthlyCatalog = {};
           const seenCalendarKeys = new Set();
           effectiveCourseMatchedDb.forEach((s) => {
-            const batchDates = s.date_range || s.batch_date || "Upcoming Dates";
+            const batchDates = formatReadableDate(s.date_range || s.batch_date || "Upcoming Dates");
+            const badgeParts = extractBadgeParts(batchDates);
             const batchTime = s.time || (s.start_time && s.end_time ? `${s.start_time} – ${s.end_time}` : "9:00 AM – 5:00 PM");
             const batchCity = s.city || activeCityName;
             const dedupeKey = isInPersonMode
@@ -703,7 +722,9 @@ function EnrollContent() {
             liveMonthlyCatalog[mLabel].push({
               id: s.id,
               week: s.day_type || s.label || "Scheduled Batch",
-              dates: s.date_range || s.batch_date || "Upcoming Dates",
+              dates: batchDates,
+              badgeMonth: badgeParts.month,
+              badgeDay: badgeParts.day,
               days: s.day || s.day_type || "Weekdays",
               track: s.format || (isInPersonMode ? "In-Person Classroom" : "Live Online Classroom"),
               time: s.time || (s.start_time && s.end_time ? `${s.start_time} – ${s.end_time}` : "9:00 AM – 5:00 PM"),
@@ -1029,10 +1050,10 @@ function EnrollContent() {
                         <div className="lg:col-span-4 flex items-center gap-3.5">
                           <div className="w-14 h-12 rounded-xl bg-blue-50 border border-blue-100 text-[#0066FF] flex flex-col items-center justify-center shrink-0">
                             <span className="text-[10px] font-black uppercase">
-                              {batch.dates.split(" ")[0]}
+                              {batch.badgeMonth || extractBadgeParts(batch.dates).month}
                             </span>
                             <span className="text-sm font-black leading-none mt-0.5">
-                              {batch.dates.split(" ")[1]}
+                              {batch.badgeDay || extractBadgeParts(batch.dates).day}
                             </span>
                           </div>
                           <div>

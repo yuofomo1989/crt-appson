@@ -230,15 +230,28 @@ function findMatchingCourse(row, coursesMap = {}) {
   return {};
 }
 
+function formatReadableDateRange(raw) {
+  const str = String(raw || '').trim();
+  const m = str.match(/^(\d{4})-(\d{2})-(\d{2})\s*(?:to|-|–)\s*(\d{4})-(\d{2})-(\d{2})$/i);
+  if (!m) return str;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const m1 = months[parseInt(m[2], 10) - 1] || 'Jan';
+  const m2 = months[parseInt(m[5], 10) - 1] || 'Jan';
+  if (m[1] === m[4] && m1 === m2) return `${m1} ${m[3]} – ${m[6]}, ${m[1]}`;
+  if (m[1] === m[4]) return `${m1} ${m[3]} – ${m2} ${m[6]}, ${m[1]}`;
+  return `${m1} ${m[3]}, ${m[1]} – ${m2} ${m[6]}, ${m[4]}`;
+}
+
 function normalizeScheduleRow(row, coursesMap = {}) {
   const course = findMatchingCourse(row, coursesMap);
   const fallbackSlug = row.course_title
     ? String(row.course_title).toLowerCase().replace(/[®™]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
     : 'pmp-certification-training';
-  const dateRange =
+  const rawRange =
     row.date_range ||
     row.batch_date ||
     (row.start_date && row.end_date ? `${String(row.start_date).slice(0, 10)} to ${String(row.end_date).slice(0, 10)}` : '');
+  const dateRange = formatReadableDateRange(rawRange);
   const timeStr =
     row.time ||
     row.time_slot ||
@@ -253,7 +266,7 @@ function normalizeScheduleRow(row, coursesMap = {}) {
     ...row,
     course_title: row.course_title || course.title || 'PMP® Certification Training',
     course_slug: row.course_slug || course.slug || fallbackSlug,
-    batch_date: row.batch_date || dateRange,
+    batch_date: formatReadableDateRange(row.batch_date) || dateRange,
     date_range: dateRange,
     status: row.status || row.batch_status || 'Open',
     batch_status: row.batch_status || row.status || 'Open',
