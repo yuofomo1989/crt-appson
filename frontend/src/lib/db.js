@@ -196,8 +196,26 @@ export async function deleteCourse(id) {
   return false;
 }
 
+function findMatchingCourse(row, coursesMap = {}) {
+  if (row.course_id && coursesMap[row.course_id]) {
+    return coursesMap[row.course_id];
+  }
+  const titleLower = String(row.course_title || '').toLowerCase().replace(/[®™]/g, '').trim();
+  if (titleLower) {
+    const allCourses = [...Object.values(coursesMap), ...initialCourses];
+    const byTitle = allCourses.find(
+      (c) => String(c.title || '').toLowerCase().replace(/[®™]/g, '').trim() === titleLower
+    );
+    if (byTitle) return byTitle;
+  }
+  return {};
+}
+
 function normalizeScheduleRow(row, coursesMap = {}) {
-  const course = coursesMap[row.course_id] || {};
+  const course = findMatchingCourse(row, coursesMap);
+  const fallbackSlug = row.course_title
+    ? String(row.course_title).toLowerCase().replace(/[®™]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    : 'pmp-certification-training';
   const dateRange =
     row.date_range ||
     row.batch_date ||
@@ -215,7 +233,7 @@ function normalizeScheduleRow(row, coursesMap = {}) {
   return {
     ...row,
     course_title: row.course_title || course.title || 'PMP® Certification Training',
-    course_slug: row.course_slug || course.slug || 'pmp-certification-training',
+    course_slug: row.course_slug || course.slug || fallbackSlug,
     batch_date: row.batch_date || dateRange,
     date_range: dateRange,
     status: row.status || row.batch_status || 'Open',
