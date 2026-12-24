@@ -502,14 +502,35 @@ function EnrollContent() {
               ? selectedCourse
               : "PMP® Certification Exam Preparation Training";
           const activeAcronym = getAcronym(activeCourseName);
+          const activeCourseObj =
+            coursesList.find((c) => {
+              const titleNorm = (c.title || "").toLowerCase().replace(/[®™]/g, "").trim();
+              const selNorm = (selectedCourse || "").toLowerCase().replace(/[®™]/g, "").trim();
+              if (selectedCourse && selectedCourse !== "All Courses") {
+                return titleNorm === selNorm || titleNorm.includes(selNorm) || selNorm.includes(titleNorm);
+              }
+              if (selectedCourseSlug && c.slug === selectedCourseSlug) return true;
+              return false;
+            }) ||
+            coursesList[0] ||
+            {};
+
+          const liveOnlinePrice = Number(activeCourseObj.price || 999);
+          const inPersonPrice = Number(activeCourseObj.in_person_price || liveOnlinePrice + 800);
+          const selfLearningPrice = Number(activeCourseObj.self_price || 699);
+
           const isSelfLearningMode = activeTab === "self" || selectedFormat === "Self Learning";
           const isInPersonMode =
             !isSelfLearningMode && (activeTab === "inperson" || selectedFormat === "In-Person");
           const activeCityName =
-            !selectedCity || selectedCity === "All Cities" ? "New York, NY" : selectedCity;
-          const activePrice = isSelfLearningMode ? 699 : isInPersonMode ? 1799 : 999;
+            !selectedCity || selectedCity === "All Cities" ? "All Cities" : selectedCity;
+          const activePrice = isSelfLearningMode
+            ? selfLearningPrice
+            : isInPersonMode
+            ? inPersonPrice
+            : liveOnlinePrice;
 
-          const monthlyCatalog = {
+          const fallbackMonthlyCatalog = {
             "December 2026": [
               { week: "Week 1", dates: "Dec 01 – Dec 04, 2026", days: "Tue – Fri", track: "Weekday (Tue–Fri)", time: "9:00 AM – 5:00 PM", tz: "Eastern Time (ET)", duration: "4 Days", hours: "35 Contact Hours", seats: "Sold Out", statusType: "sold_out" },
               { week: "Week 1 (Weekend)", dates: "Dec 05 – Dec 20, 2026", days: "Sat – Sun (3 Weekends)", track: "Weekend (Sat–Sun)", time: "9:00 AM – 4:00 PM", tz: "Eastern Time (ET)", duration: "6 Days", hours: "35 Contact Hours", seats: "Registration Open", statusType: "open" },
@@ -549,15 +570,155 @@ function EnrollContent() {
             ]
           };
 
+          const monthLongMap = {
+            jan: "January", feb: "February", mar: "March", apr: "April",
+            may: "May", jun: "June", jul: "July", aug: "August",
+            sep: "September", oct: "October", nov: "November", dec: "December"
+          };
+          const extractMonthLabel = (sch) => {
+            const rawDate = String(sch.start_date || sch.batch_date || sch.date_range || "");
+            const isoMatch = rawDate.match(/(\d{4})-(\d{2})-\d{2}/);
+            if (isoMatch) {
+              const dt = new Date(`${isoMatch[1]}-${isoMatch[2]}-01T00:00:00`);
+              if (!isNaN(dt.getTime())) {
+                return dt.toLocaleString("en-US", { month: "long", year: "numeric" });
+              }
+            }
+            const txtMatch = rawDate.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b.*?(\d{4})/i);
+            if (txtMatch) {
+              const mKey = txtMatch[1].slice(0, 3).toLowerCase();
+              return `${monthLongMap[mKey] || "Upcoming"} ${txtMatch[2]}`;
+            }
+            return "Upcoming Batches";
+          };
+
+          const normStr = (v) => String(v || "").toLowerCase().replace(/[®™]/g, "").trim();
+          const courseMatchedDb = dbSchedules.filter((s) => {
+            const sTitle = normStr(s.course_title);
+            const tNorm = normStr(activeCourseName);
+            const cTitle = normStr(activeCourseObj.title);
+            const matchByCourse =
+              sTitle === tNorm ||
+              sTitle === cTitle ||
+              (tNorm && (sTitle.includes(tNorm) || tNorm.includes(sTitle))) ||
+              (activeCourseObj.id && s.course_id === activeCourseObj.id) ||
+              (selectedCourseSlug && s.course_slug === selectedCourseSlug);
+            if (!matchByCourse) return false;
+
+            const fmt = String(s.format || "").toLowerCase();
+            const isOnlineBatch = fmt.includes("online") || fmt.includes("virtual") || !fmt;
+            const isInPersonBatch = fmt.includes("person") || (!isOnlineBatch && fmt.includes("classroom"));
+            if (isInPersonMode) {
+              if (!isInPersonBatch) return false;
+              if (activeCityName && activeCityName !== "All Cities") {
+                const cityPrefix = activeCityName.split(",")[0].toLowerCase().trim();
+                return String(s.city || "").toLowerCase().includes(cityPrefix);
+              }
+              return true;
+            }
+            return isOnlineBatch;
+          });
+
+          const inPersonAllForCourse = dbSchedules.filter((s) => {
+            const sTitle = normStr(s.course_title);
+            const tNorm = normStr(activeCourseName);
+            const cTitle = normStr(activeCourseObj.title);
+            const matchByCourse =
+              sTitle === tNorm ||
+              sTitle === cTitle ||
+              (tNorm && (sTitle.includes(tNorm) || tNorm.includes(sTitle))) ||
+              (activeCourseObj.id && s.course_id === activeCourseObj.id) ||
+              (selectedCourseSlug && s.course_slug === selectedCourseSlug);
+            if (!matchByCourse) return false;
+            const fmt = String(s.format || "").toLowerCase();
+            const isOnlineBatch = fmt.includes("online") || fmt.includes("virtual") || !fmt;
+            return fmt.includes("person") || (!isOnlineBatch && fmt.includes("classroom"));
+          });
+
+          const effectiveCourseMatchedDb =
+            isInPersonMode && courseMatchedDb.length === 0 && inPersonAllForCourse.length > 0
+              ? inPersonAllForCourse
+              : courseMatchedDb;
+
+          const inPersonCitiesForCourse = Array.from(
+            new Set([
+              "All Cities",
+              ...inPersonAllForCourse.map((s) => s.city).filter(Boolean),
+              "New York, NY",
+              "Chicago, IL",
+              "Los Angeles, CA",
+              "Houston, TX",
+              "Dallas, TX",
+              "Atlanta, GA",
+              "San Francisco, CA",
+              "Seattle, WA",
+              "Boston, MA",
+              "Washington, DC",
+              "Miami, FL",
+              "Denver, CO"
+            ])
+          );
+
+          const liveMonthlyCatalog = {};
+          effectiveCourseMatchedDb.forEach((s) => {
+            const mLabel = extractMonthLabel(s);
+            if (!liveMonthlyCatalog[mLabel]) liveMonthlyCatalog[mLabel] = [];
+            const rawStatus = String(s.status || s.batch_status || "Open");
+            const sLower = rawStatus.toLowerCase();
+            const seatsNum = Number(s.seats_left ?? 8);
+            const statusType =
+              sLower.includes("sold") || seatsNum === 0
+                ? "sold_out"
+                : sLower.includes("fast") || sLower.includes("limit") || (seatsNum > 0 && seatsNum <= 5)
+                ? "fast"
+                : "open";
+            const seatsLabel =
+              statusType === "sold_out"
+                ? "Sold Out"
+                : sLower.includes("open") && seatsNum > 0 && seatsNum <= 8
+                ? `${seatsNum} Seats Left`
+                : rawStatus;
+
+            liveMonthlyCatalog[mLabel].push({
+              id: s.id,
+              week: s.day_type || s.label || "Scheduled Batch",
+              dates: s.date_range || s.batch_date || "Upcoming Dates",
+              days: s.day || s.day_type || "Weekdays",
+              track: s.format || (isInPersonMode ? "In-Person Classroom" : "Live Online Classroom"),
+              time: s.time || (s.start_time && s.end_time ? `${s.start_time} – ${s.end_time}` : "9:00 AM – 5:00 PM"),
+              tz: s.timezone || "EST (US Eastern)",
+              duration: s.duration || "4 Days",
+              hours: `${s.contact_hours || 35} Contact Hours`,
+              seats: seatsLabel,
+              statusType,
+              price: Number(s.price || activePrice),
+              city: s.city || activeCityName,
+              country: s.country || "United States"
+            });
+          });
+
+          const monthlyCatalog =
+            Object.keys(liveMonthlyCatalog).length > 0 ? liveMonthlyCatalog : fallbackMonthlyCatalog;
+
           const monthNames = Object.keys(monthlyCatalog);
-          const rawMonthBatches =
+          const totalCatalogBatches = monthNames.reduce((acc, m) => acc + monthlyCatalog[m].length, 0);
+          const effectiveMonthTab =
             selectedMonthTab === "All Months"
+              ? "All Months"
+              : monthlyCatalog[selectedMonthTab]
+              ? selectedMonthTab
+              : monthNames.length > 1
+              ? "All Months"
+              : monthNames[0];
+
+          const rawMonthBatches =
+            effectiveMonthTab === "All Months"
               ? monthNames.flatMap((m) =>
                   monthlyCatalog[m].map((b) => ({ ...b, monthLabel: m }))
                 )
-              : (monthlyCatalog[selectedMonthTab] || monthlyCatalog["December 2026"]).map((b) => ({
+              : (monthlyCatalog[effectiveMonthTab] || []).map((b) => ({
                   ...b,
-                  monthLabel: selectedMonthTab
+                  monthLabel: effectiveMonthTab
                 }));
 
           const filteredMonthBatches =
@@ -588,9 +749,9 @@ function EnrollContent() {
                     <span className="text-[#0066FF]">
                       {isSelfLearningMode
                         ? "Self-Paced Learning"
-                        : selectedMonthTab === "All Months"
+                        : effectiveMonthTab === "All Months"
                         ? "All Upcoming Monthly Batches"
-                        : `${selectedMonthTab} Schedule`}
+                        : `${effectiveMonthTab} Schedule`}
                     </span>
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 font-medium">
@@ -629,7 +790,7 @@ function EnrollContent() {
                 {/* Month Tabs */}
                 <div className="flex flex-wrap items-center gap-2">
                   {monthNames.map((mName) => {
-                    const isMonthActive = selectedMonthTab === mName;
+                    const isMonthActive = effectiveMonthTab === mName;
                     return (
                       <button
                         key={mName}
@@ -657,12 +818,12 @@ function EnrollContent() {
                     type="button"
                     onClick={() => setSelectedMonthTab("All Months")}
                     className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer border ${
-                      selectedMonthTab === "All Months"
+                      effectiveMonthTab === "All Months"
                         ? "bg-[#0066FF] text-white border-[#0066FF] shadow-sm"
                         : "bg-[#F8FAFC] text-[#0B1E33] border-slate-200 hover:border-[#0066FF]"
                     }`}
                   >
-                    All Months (29)
+                    All Months ({totalCatalogBatches})
                   </button>
                 </div>
 
@@ -682,7 +843,7 @@ function EnrollContent() {
                       }`}
                     >
                       <Building2 size={14} />
-                      <span>In-Person ($1,799)</span>
+                      <span>In-Person (${inPersonPrice.toLocaleString()})</span>
                     </button>
                     <button
                       type="button"
@@ -697,7 +858,7 @@ function EnrollContent() {
                       }`}
                     >
                       <Laptop size={14} />
-                      <span>Live Online ($999)</span>
+                      <span>Live Online (${liveOnlinePrice.toLocaleString()})</span>
                     </button>
                     <button
                       type="button"
@@ -712,7 +873,7 @@ function EnrollContent() {
                       }`}
                     >
                       <Play size={14} />
-                      <span>Self Learning ($699)</span>
+                      <span>Self Learning (${selfLearningPrice.toLocaleString()})</span>
                     </button>
                   </div>
 
@@ -722,20 +883,7 @@ function EnrollContent() {
                       onChange={(e) => setSelectedCity(e.target.value)}
                       className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-extrabold text-[#0B1E33] focus:border-[#0066FF] outline-none cursor-pointer"
                     >
-                      {[
-                        "New York, NY",
-                        "Chicago, IL",
-                        "Los Angeles, CA",
-                        "Houston, TX",
-                        "Dallas, TX",
-                        "Atlanta, GA",
-                        "San Francisco, CA",
-                        "Seattle, WA",
-                        "Boston, MA",
-                        "Washington, DC",
-                        "Miami, FL",
-                        "Denver, CO"
-                      ].map((cName) => (
+                      {inPersonCitiesForCourse.map((cName) => (
                         <option key={cName} value={cName}>
                           📍 {cName}
                         </option>
@@ -790,7 +938,7 @@ function EnrollContent() {
                         One-Time Fee
                       </p>
                       <p className="text-2xl font-black text-[#0B1E33]">
-                        $699 <span className="text-xs font-bold text-slate-500">USD</span>
+                        ${selfLearningPrice.toLocaleString()} <span className="text-xs font-bold text-slate-500">USD</span>
                       </p>
                     </div>
                     <button
@@ -799,7 +947,7 @@ function EnrollContent() {
                         handleAddToCart(
                           activeCourseName,
                           "Self Learning (On-Demand)",
-                          699,
+                          selfLearningPrice,
                           "Instant Access (180 Days)",
                           "Self-Paced Online"
                         )
@@ -870,7 +1018,7 @@ function EnrollContent() {
                             </p>
                             <p className="text-[11px] text-slate-500 font-medium">
                               ({batch.days}) •{" "}
-                              {isInPersonMode ? `Classroom – ${activeCityName}` : "Live Online Classroom"}
+                              {isInPersonMode ? `Classroom – ${batch.city || activeCityName}` : "Live Online Classroom"}
                             </p>
                           </div>
                         </div>
@@ -916,7 +1064,7 @@ function EnrollContent() {
                           </span>
 
                           <div className="text-base font-black text-[#0B1E33] whitespace-nowrap">
-                            ${activePrice.toLocaleString()}{" "}
+                            ${Number(batch.price || activePrice).toLocaleString()}{" "}
                             <span className="text-[11px] font-bold text-slate-500">USD</span>
                           </div>
 
@@ -935,11 +1083,11 @@ function EnrollContent() {
                                 handleAddToCart(
                                   activeCourseName,
                                   isInPersonMode
-                                    ? `In-Person Classroom (${activeCityName})`
+                                    ? `In-Person Classroom (${batch.city || activeCityName})`
                                     : "Live Online Class",
-                                  activePrice,
+                                  Number(batch.price || activePrice),
                                   batch.dates,
-                                  isInPersonMode ? activeCityName : "Live Virtual Classroom"
+                                  isInPersonMode ? (batch.city || activeCityName) : "Live Virtual Classroom"
                                 )
                               }
                               className="px-4 py-2.5 rounded-xl bg-[#FF6B00] hover:bg-orange-600 text-white font-extrabold text-xs shadow-sm shadow-orange-500/20 transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
@@ -954,10 +1102,10 @@ function EnrollContent() {
                   </div>
 
                   {/* Next Month Button at End of Monthly Training Calendar */}
-                  {(() => {
-                    const currentMonthIdx = monthNames.indexOf(selectedMonthTab);
+                  {monthNames.length > 1 && (() => {
+                    const currentMonthIdx = monthNames.indexOf(effectiveMonthTab);
                     const nextMonthName =
-                      selectedMonthTab === "All Months"
+                      effectiveMonthTab === "All Months" || currentMonthIdx === -1
                         ? monthNames[0]
                         : monthNames[(currentMonthIdx + 1) % monthNames.length];
                     return (
