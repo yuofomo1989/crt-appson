@@ -196,11 +196,55 @@ export async function deleteCourse(id) {
   return false;
 }
 
+function normalizeScheduleRow(row, coursesMap = {}) {
+  const course = coursesMap[row.course_id] || {};
+  const dateRange =
+    row.date_range ||
+    row.batch_date ||
+    (row.start_date && row.end_date ? `${String(row.start_date).slice(0, 10)} to ${String(row.end_date).slice(0, 10)}` : '');
+  const timeStr =
+    row.time ||
+    row.time_slot ||
+    (row.start_time && row.end_time ? `${row.start_time} - ${row.end_time}` : '09:00 AM – 05:00 PM');
+  const splitTime = timeStr.includes('–')
+    ? timeStr.split('–').map((s) => s.trim())
+    : timeStr.includes('-')
+    ? timeStr.split('-').map((s) => s.trim())
+    : ['09:00 AM', '05:00 PM'];
+
+  return {
+    ...row,
+    course_title: row.course_title || course.title || 'PMP® Certification Training',
+    course_slug: row.course_slug || course.slug || 'pmp-certification-training',
+    batch_date: row.batch_date || dateRange,
+    date_range: dateRange,
+    status: row.status || row.batch_status || 'Open',
+    batch_status: row.batch_status || row.status || 'Open',
+    time: timeStr,
+    start_time: row.start_time || splitTime[0] || '09:00 AM',
+    end_time: row.end_time || splitTime[1] || '05:00 PM',
+    price:
+      row.price !== null && row.price !== undefined
+        ? Number(row.price)
+        : String(row.format || '').toLowerCase().includes('person')
+        ? 1799
+        : 999,
+    seats_left: row.seats_left ?? 8,
+  };
+}
+
 // Schedule helpers
 export async function getSchedules() {
-  const dbRes = await queryDb('SELECT * FROM schedules ORDER BY start_date ASC, id ASC');
+  const dbRes = await queryDb('SELECT * FROM schedules ORDER BY id DESC');
   if (dbRes.success && dbRes.rows.length > 0) {
-    return dbRes.rows;
+    let coursesMap = {};
+    const cRes = await queryDb('SELECT id, title, slug FROM courses');
+    if (cRes.success && cRes.rows.length > 0) {
+      coursesMap = Object.fromEntries(cRes.rows.map((c) => [c.id, c]));
+    } else {
+      coursesMap = Object.fromEntries(memoryCourses.map((c) => [c.id, c]));
+    }
+    return dbRes.rows.map((row) => normalizeScheduleRow(row, coursesMap));
   }
   try {
     const filePath = getDbFilePath('schedules_db.json');
@@ -216,8 +260,75 @@ export async function getSchedules() {
 }
 
 export async function saveSchedule(scheduleData, id = null) {
+  const courseId = scheduleData.course_id ? parseInt(scheduleData.course_id) : 1;
+  let resolvedCourse = memoryCourses.find((c) => c.id === courseId) || null;
+  if (!resolvedCourse) {
+    const cRes = await queryDb('SELECT id, title, slug FROM courses WHERE id=$1 LIMIT 1', [courseId]);
+    if (cRes.success && cRes.rows.length > 0) {
+      resolvedCourse = cRes.rows[0];
+    }
+  }
+
+  const courseTitle =
+    scheduleData.course_title || resolvedCourse?.title || 'PMP® Certification Training';
+  const startDate = scheduleData.start_date || null;
+  const endDate = scheduleData.end_date || null;
+  const dateRange =
+    scheduleData.date_range ||
+    scheduleData.batch_date ||
+    (startDate && endDate ? `${startDate} to ${endDate}` : '');
+  const timeSlot =
+    scheduleData.time_slot ||
+    (scheduleData.start_time && scheduleData.end_time
+      ? `${scheduleData.start_time} - ${scheduleData.end_time}`
+      : null);
+  const timeStr = scheduleData.time || timeSlot || '9:00 AM – 5:00 PM';
+  const batchStatus = scheduleData.batch_status || scheduleData.status || 'Open';
+  const price =
+    scheduleData.price !== undefined && scheduleData.price !== null && scheduleData.price !== ''
+      ? Number(scheduleData.price)
+      : String(scheduleData.format || '').toLowerCase().includes('person')
+      ? 1799
+      : 999;
+  const seatsLeft =
+    scheduleData.seats_left !== undefined && scheduleData.seats_left !== null
+      ? parseInt(scheduleData.seats_left)
+      : 8;
+
   if (id) {
-    const idx = memorySchedules.findIndex(s => s.id === parseInt(id));
+    const dbRes = await queryDb(
+      `UPDATE schedules
+       SET course_id=$1, course_title=$2, city=$3, country=$4, format=$5,
+           start_date=$6, end_date=$7, date_range=$8, time_slot=$9, time=$10,
+           timezone=$11, price=$12, seats_left=$13, batch_status=$14, day_type=$15,
+           guaranteed_to_run=$16, updated_at=NOW()
+       WHERE id=$17
+       RETURNING *`,
+      [
+        courseId,
+        courseTitle,
+        scheduleData.city || 'New York, NY',
+        scheduleData.country || 'United States',
+        scheduleData.format || 'Live Online Classroom',
+        startDate,
+        endDate,
+        dateRange,
+        timeSlot,
+        timeStr,
+        scheduleData.timezone || 'EST (US Eastern)',
+        price,
+        seatsLeft,
+        batchStatus,
+        scheduleData.day_type || 'Weekday (Mon-Thu)',
+        Boolean(scheduleData.guaranteed_to_run),
+        parseInt(id),
+      ]
+    );
+    if (dbRes.success && dbRes.rows.length > 0) {
+      return normalizeScheduleRow(dbRes.rows[0], resolvedCourse ? { [courseId]: resolvedCourse } : {});
+    }
+
+    const idx = memorySchedules.findIndex((s) => s.id === parseInt(id));
     if (idx !== -1) {
       memorySchedules[idx] = { ...memorySchedules[idx], ...scheduleData, id: parseInt(id) };
       try {
@@ -226,7 +337,46 @@ export async function saveSchedule(scheduleData, id = null) {
       return memorySchedules[idx];
     }
   } else {
-    const newSchedule = { ...scheduleData, id: Date.now() };
+    const dbRes = await queryDb(
+      `INSERT INTO schedules
+       (course_id, course_title, city, country, format, start_date, end_date, date_range, time_slot, time, timezone, price, seats_left, batch_status, day_type, guaranteed_to_run, created_at, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,NOW(),NOW())
+       RETURNING *`,
+      [
+        courseId,
+        courseTitle,
+        scheduleData.city || 'New York, NY',
+        scheduleData.country || 'United States',
+        scheduleData.format || 'Live Online Classroom',
+        startDate,
+        endDate,
+        dateRange,
+        timeSlot,
+        timeStr,
+        scheduleData.timezone || 'EST (US Eastern)',
+        price,
+        seatsLeft,
+        batchStatus,
+        scheduleData.day_type || 'Weekday (Mon-Thu)',
+        Boolean(scheduleData.guaranteed_to_run),
+      ]
+    );
+    if (dbRes.success && dbRes.rows.length > 0) {
+      return normalizeScheduleRow(dbRes.rows[0], resolvedCourse ? { [courseId]: resolvedCourse } : {});
+    }
+
+    const newSchedule = {
+      ...scheduleData,
+      id: Date.now(),
+      course_id: courseId,
+      course_title: courseTitle,
+      course_slug: resolvedCourse?.slug || 'pmp-certification-training',
+      batch_date: dateRange,
+      date_range: dateRange,
+      status: batchStatus,
+      price,
+      seats_left: seatsLeft,
+    };
     memorySchedules.unshift(newSchedule);
     try {
       fs.writeFileSync(getDbFilePath('schedules_db.json'), JSON.stringify(memorySchedules, null, 2), 'utf-8');
@@ -237,7 +387,8 @@ export async function saveSchedule(scheduleData, id = null) {
 }
 
 export async function deleteSchedule(id) {
-  memorySchedules = memorySchedules.filter(s => s.id !== parseInt(id));
+  await queryDb('DELETE FROM schedules WHERE id=$1', [parseInt(id)]);
+  memorySchedules = memorySchedules.filter((s) => s.id !== parseInt(id));
   try {
     fs.writeFileSync(getDbFilePath('schedules_db.json'), JSON.stringify(memorySchedules, null, 2), 'utf-8');
   } catch (e) {}
