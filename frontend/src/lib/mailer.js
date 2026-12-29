@@ -35,7 +35,9 @@ export async function sendAcknowledgmentEmail({
   const settings = await getSiteSettings();
   const smtp = settings.email_settings?.smtp || {};
   const supportCc =
+    smtp.support_notification_email ||
     smtp.support_cc_email ||
+    smtp.leads_notification_email ||
     smtp.from_address ||
     settings.support_email ||
     'support@certificationplanner.com';
@@ -48,7 +50,7 @@ export async function sendAcknowledgmentEmail({
       status: 'skipped',
       errorMessage: 'SMTP credentials not configured in Admin Email Settings',
     });
-    return { sent: false, reason: 'SMTP not configured' };
+    return { sent: false, reason: 'SMTP not configured — please save SMTP settings first.' };
   }
 
   try {
@@ -89,11 +91,17 @@ export async function sendAcknowledgmentEmail({
       </div>
     `;
 
-    const fromAddr = smtp.from_address || smtp.smtp_username;
+    const configuredFrom = smtp.from_address || smtp.smtp_username;
+    const authUser = smtp.smtp_username;
+    const fromDomain = String(configuredFrom.split('@')[1] || '').toLowerCase();
+    const authDomain = String(authUser.split('@')[1] || '').toLowerCase();
+    // Hostinger and strict SMTP relays reject MAIL FROM if domain != authenticated user domain
+    const envelopeFrom = fromDomain && authDomain && fromDomain !== authDomain ? authUser : configuredFrom;
     const fromName = smtp.from_name || 'Certification Planner';
 
     await transporter.sendMail({
-      from: `"${fromName}" <${fromAddr}>`,
+      from: `"${fromName}" <${envelopeFrom}>`,
+      replyTo: configuredFrom !== envelopeFrom ? configuredFrom : undefined,
       to,
       cc: supportCc && supportCc.toLowerCase() !== String(to).toLowerCase() ? supportCc : undefined,
       subject,
