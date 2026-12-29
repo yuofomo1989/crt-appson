@@ -14,20 +14,34 @@ let pool = null;
 
 export function getPool() {
   if (!pool) {
-    pool = new Pool({
-      host: process.env.DB_HOST || 'aws-0-ap-northeast-1.pooler.supabase.com',
-      port: parseInt(process.env.DB_PORT || '5432'),
-      user: process.env.DB_USERNAME || 'postgres.kixrcjitfoqyvqjvrpaa',
-      password: process.env.DB_PASSWORD || 'CpAdmin@2026!',
-      database: process.env.DB_DATABASE || 'postgres',
-      ssl: { rejectUnauthorized: false },
-      connectionTimeoutMillis: 3500,
-      max: 10,
-      idleTimeoutMillis: 10000,
-    });
+    const dbHost = process.env.DB_HOST || '127.0.0.1';
+    const useSsl =
+      process.env.DB_SSLMODE !== 'disable' &&
+      dbHost !== '127.0.0.1' &&
+      dbHost !== 'localhost';
+
+    pool = process.env.DATABASE_URL
+      ? new Pool({
+          connectionString: process.env.DATABASE_URL,
+          ssl: useSsl ? { rejectUnauthorized: false } : false,
+          connectionTimeoutMillis: 4000,
+          max: 10,
+          idleTimeoutMillis: 10000,
+        })
+      : new Pool({
+          host: dbHost,
+          port: parseInt(process.env.DB_PORT || '5432'),
+          user: process.env.DB_USERNAME || 'postgres',
+          password: process.env.DB_PASSWORD || 'CpAdmin@2026!',
+          database: process.env.DB_DATABASE || 'cp_db',
+          ssl: useSsl ? { rejectUnauthorized: false } : false,
+          connectionTimeoutMillis: 4000,
+          max: 10,
+          idleTimeoutMillis: 10000,
+        });
 
     pool.on('error', (err) => {
-      console.warn('[Supabase PG Pool warning]:', err.message);
+      console.warn('[PG Pool warning]:', err.message);
     });
   }
   return pool;
@@ -182,21 +196,113 @@ export async function getCourses() {
 }
 
 export async function saveCourse(courseData, id = null) {
+  const slug =
+    courseData.slug ||
+    String(courseData.title || 'course')
+      .toLowerCase()
+      .replace(/[®™]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+
   if (id) {
+    const dbRes = await queryDb(
+      `UPDATE courses
+       SET category_id=COALESCE($1, category_id),
+           title=COALESCE($2, title),
+           slug=COALESCE($3, slug),
+           category_name=COALESCE($4, category_name),
+           level=COALESCE($5, level),
+           rating=COALESCE($6, rating),
+           reviews_count=COALESCE($7, reviews_count),
+           duration=COALESCE($8, duration),
+           next_date=COALESCE($9, next_date),
+           price=COALESCE($10, price),
+           original_price=COALESCE($11, original_price),
+           badge=COALESCE($12, badge),
+           image=COALESCE($13, image),
+           brochure_pdf=COALESCE($14, brochure_pdf),
+           video_url=COALESCE($15, video_url),
+           description=COALESCE($16, description),
+           features=COALESCE($17, features),
+           faqs=COALESCE($18, faqs),
+           curriculum=COALESCE($19, curriculum),
+           who_should_take=COALESCE($20, who_should_take),
+           updated_at=NOW()
+       WHERE id=$21 OR slug=$22
+       RETURNING *`,
+      [
+        courseData.category_id ? parseInt(courseData.category_id) : null,
+        courseData.title || null,
+        slug || null,
+        courseData.category_name || null,
+        courseData.level || null,
+        courseData.rating !== undefined ? Number(courseData.rating) : null,
+        courseData.reviews_count !== undefined ? parseInt(courseData.reviews_count) : null,
+        courseData.duration || null,
+        courseData.next_date || null,
+        courseData.price !== undefined ? Number(courseData.price) : null,
+        courseData.original_price !== undefined ? Number(courseData.original_price) : null,
+        courseData.badge || null,
+        courseData.image || null,
+        courseData.brochure_pdf || null,
+        courseData.video_url || null,
+        courseData.description || null,
+        courseData.features ? JSON.stringify(courseData.features) : null,
+        courseData.faqs ? JSON.stringify(courseData.faqs) : null,
+        courseData.curriculum ? JSON.stringify(courseData.curriculum) : null,
+        courseData.who_should_take ? JSON.stringify(courseData.who_should_take) : null,
+        isNaN(Number(id)) ? -1 : parseInt(id),
+        String(id),
+      ]
+    );
     const idx = memoryCourses.findIndex(c => String(c.id) === String(id) || c.slug === String(id));
     if (idx !== -1) {
       memoryCourses[idx] = { ...memoryCourses[idx], ...courseData, id: memoryCourses[idx].id };
       try {
         fs.writeFileSync(getDbFilePath('courses_db.json'), JSON.stringify(memoryCourses, null, 2), 'utf-8');
       } catch (e) {}
-      return memoryCourses[idx];
     }
+    if (dbRes.success && dbRes.rows.length > 0) {
+      return { ...(idx !== -1 ? memoryCourses[idx] : {}), ...dbRes.rows[0] };
+    }
+    if (idx !== -1) return memoryCourses[idx];
   } else {
-    const newCourse = { ...courseData, id: Date.now() };
+    const dbRes = await queryDb(
+      `INSERT INTO courses
+       (category_id, title, slug, category_name, level, rating, reviews_count, duration, next_date, price, original_price, badge, image, brochure_pdf, video_url, description, features, faqs, curriculum, who_should_take, created_at, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,NOW(),NOW())
+       RETURNING *`,
+      [
+        courseData.category_id ? parseInt(courseData.category_id) : 1,
+        courseData.title || 'New Course',
+        slug,
+        courseData.category_name || '',
+        courseData.level || 'Intermediate',
+        courseData.rating !== undefined ? Number(courseData.rating) : 4.9,
+        courseData.reviews_count !== undefined ? parseInt(courseData.reviews_count) : 100,
+        courseData.duration || '4 Days',
+        courseData.next_date || 'Upcoming',
+        courseData.price !== undefined ? Number(courseData.price) : 999,
+        courseData.original_price !== undefined ? Number(courseData.original_price) : 1299,
+        courseData.badge || 'Popular',
+        courseData.image || '',
+        courseData.brochure_pdf || '',
+        courseData.video_url || '',
+        courseData.description || '',
+        JSON.stringify(courseData.features || []),
+        JSON.stringify(courseData.faqs || []),
+        JSON.stringify(courseData.curriculum || []),
+        JSON.stringify(courseData.who_should_take || []),
+      ]
+    );
+    const newCourse = { ...courseData, slug, id: dbRes.success && dbRes.rows[0] ? dbRes.rows[0].id : Date.now() };
     memoryCourses.push(newCourse);
     try {
       fs.writeFileSync(getDbFilePath('courses_db.json'), JSON.stringify(memoryCourses, null, 2), 'utf-8');
     } catch (e) {}
+    if (dbRes.success && dbRes.rows.length > 0) {
+      return { ...newCourse, ...dbRes.rows[0] };
+    }
     return newCourse;
   }
   return courseData;
@@ -448,6 +554,13 @@ export async function deleteSchedule(id) {
 // Site Settings
 export async function getSiteSettings() {
   try {
+    const dbRes = await queryDb('SELECT data FROM site_settings WHERE id = 1 LIMIT 1');
+    if (dbRes.success && dbRes.rows.length > 0 && dbRes.rows[0].data) {
+      memorySiteSettings = { ...initialSiteSettings, ...memorySiteSettings, ...dbRes.rows[0].data };
+      return memorySiteSettings;
+    }
+  } catch (e) {}
+  try {
     const filePath = getDbFilePath('site_settings_db.json');
     if (fs.existsSync(filePath)) {
       const data = fs.readFileSync(filePath, 'utf-8');
@@ -462,6 +575,16 @@ export async function getSiteSettings() {
 
 export async function saveSiteSettings(settings) {
   memorySiteSettings = { ...memorySiteSettings, ...settings };
+  try {
+    await queryDb(`CREATE TABLE IF NOT EXISTS site_settings (id INTEGER PRIMARY KEY, data JSONB NOT NULL, updated_at TIMESTAMP DEFAULT NOW())`);
+    await queryDb(
+      `INSERT INTO site_settings (id, data, updated_at) VALUES (1, $1::jsonb, NOW())
+       ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
+      [JSON.stringify(memorySiteSettings)]
+    );
+  } catch (err) {
+    console.warn('[saveSiteSettings DB warning]:', err.message);
+  }
   try {
     const filePath = getDbFilePath('site_settings_db.json');
     fs.writeFileSync(filePath, JSON.stringify(memorySiteSettings, null, 4), 'utf-8');

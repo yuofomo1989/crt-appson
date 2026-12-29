@@ -1353,22 +1353,43 @@ export default function AdminDashboard() {
   const handleDownloadSampleExcel = () => {
     const sampleRows = [
       {
+        "Course": "PMP Certification Exam Preparation Training",
+        "Format": "Live Online Classroom",
+        "Country": "United States",
         "City": "New York, NY",
-        "Batch Date": "Sep 05 - Sep 08, 2026",
+        "Start Date": "2026-09-05",
+        "End Date": "2026-09-08",
+        "Time": "09:00 AM - 05:00 PM",
+        "Timezone": "EST (US Eastern)",
+        "Price": 999,
         "Seats Left": 10,
         "Status": "Guaranteed to Run",
         "Day Type": "Weekday (Mon-Thu)"
       },
       {
+        "Course": "PMP Plus Certification Training",
+        "Format": "In-Person Classroom",
+        "Country": "United States",
         "City": "Chicago, IL",
-        "Batch Date": "Sep 12 - Sep 15, 2026",
+        "Start Date": "2026-09-12",
+        "End Date": "2026-09-15",
+        "Time": "09:00 AM - 05:00 PM",
+        "Timezone": "CST (US Central)",
+        "Price": 2499,
         "Seats Left": 8,
         "Status": "Filling Fast",
         "Day Type": "Weekend (Sat-Sun)"
       },
       {
+        "Course": "Certified Associate in Project Management (CAPM) Training",
+        "Format": "Live Online Classroom",
+        "Country": "Canada",
         "City": "Toronto, ON",
-        "Batch Date": "Sep 19 - Sep 22, 2026",
+        "Start Date": "2026-09-19",
+        "End Date": "2026-09-22",
+        "Time": "09:00 AM - 05:00 PM",
+        "Timezone": "EST (US Eastern)",
+        "Price": 899,
         "Seats Left": 6,
         "Status": "Limited Seats",
         "Day Type": "Bootcamp (4 Days)"
@@ -1381,6 +1402,24 @@ export default function AdminDashboard() {
     XLSX.writeFile(workbook, "certification_planner_schedules_sample.xlsx");
   };
 
+  // Normalize Excel dates (JS Date, Excel serial number, or string) into YYYY-MM-DD
+  const normalizeExcelDate = (val) => {
+    if (!val) return "";
+    if (val instanceof Date && !isNaN(val.getTime())) {
+      return val.toISOString().slice(0, 10);
+    }
+    if (typeof val === "number" && val > 25000 && val < 90000) {
+      const utcDays = Math.floor(val - 25569);
+      const dt = new Date(utcDays * 86400 * 1000);
+      if (!isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
+    }
+    const str = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    const parsed = new Date(str);
+    if (!isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+    return str;
+  };
+
   // Handle Excel File Upload & Parse Preview
   const handleExcelFileSelect = (e) => {
     const file = e.target.files[0];
@@ -1391,11 +1430,18 @@ export default function AdminDashboard() {
     reader.onload = (evt) => {
       try {
         const bstr = evt.target.result;
-        const wb = XLSX.read(bstr, { type: "binary" });
+        const wb = XLSX.read(bstr, { type: "binary", cellDates: true });
         const wsname = wb.SheetNames[0];
         const ws = wb.Sheets[wsname];
-        const rawJson = XLSX.utils.sheet_to_json(ws);
-        setExcelPreviewData(rawJson);
+        const rawJson = XLSX.utils.sheet_to_json(ws, { defval: "" });
+        const normalizedRows = rawJson.map((r) => {
+          const clean = {};
+          Object.keys(r).forEach((k) => {
+            clean[String(k).trim()] = r[k];
+          });
+          return clean;
+        });
+        setExcelPreviewData(normalizedRows);
       } catch (err) {
         alert("Error parsing Excel file. Please upload a valid .xlsx or .csv file.");
       }
@@ -1403,49 +1449,121 @@ export default function AdminDashboard() {
     reader.readAsBinaryString(file);
   };
 
-  // Execute Bulk Insertion into API
+  // Flexible case-insensitive column reader
+  const getExcelCol = (row, keys) => {
+    const rowMap = {};
+    Object.keys(row || {}).forEach((k) => {
+      rowMap[String(k).toLowerCase().replace(/[^a-z0-9]/g, "")] = row[k];
+    });
+    for (const k of keys) {
+      const nk = k.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (rowMap[nk] !== undefined && rowMap[nk] !== null && String(rowMap[nk]).trim() !== "") {
+        return rowMap[nk];
+      }
+    }
+    return "";
+  };
+
+  // Execute Bulk Insertion / Update into API
   const handleExecuteBulkExcelImport = async (e) => {
     e.preventDefault();
     if (!excelPreviewData || excelPreviewData.length === 0) {
       alert("No data found in selected Excel file! Please select a valid file.");
       return;
     }
-    const targetCourseId = excelCourseId || (courses.length > 0 ? courses[0].id : 1);
+    const defaultCourseId = parseInt(excelCourseId || (courses.length > 0 ? courses[0].id : 1));
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || '/api';
 
     setExcelImportLoading(true);
-    let successCount = 0;
+    let createdCount = 0;
+    let updatedCount = 0;
+    const rowErrors = [];
 
-    for (const row of excelPreviewData) {
-      const cityVal = row["City"] || row["city"] || "New York, NY";
-      const batchDateVal = row["Batch Date"] || row["batch_date"] || row["BatchDate"] || "Sep 15 - Sep 18, 2026";
-      const seatsVal = row["Seats Left"] || row["seats_left"] || 8;
-      const statusVal = row["Status"] || row["status"] || "Filling Fast";
-      const dayTypeVal = row["Day Type"] || row["day_type"] || "Weekday (Mon-Thu)";
+    for (let i = 0; i < excelPreviewData.length; i++) {
+      const row = excelPreviewData[i];
+      const rowIdVal = getExcelCol(row, ["id", "batchid", "scheduleid"]);
+      const courseCol = getExcelCol(row, ["course", "coursetitle", "course_title", "certification", "program"]);
+      let rowCourseId = defaultCourseId;
+      if (courseCol) {
+        const needle = String(courseCol).toLowerCase().replace(/[®™]/g, "").trim();
+        const matched = courses.find((c) => {
+          const ct = String(c.title || "").toLowerCase().replace(/[®™]/g, "").trim();
+          return ct === needle || ct.includes(needle) || needle.includes(ct);
+        });
+        if (matched) rowCourseId = matched.id;
+      }
 
+      const countryVal = String(getExcelCol(row, ["country", "region"]) || excelCountry).trim();
+      const cityVal = String(getExcelCol(row, ["city", "location"]) || "New York, NY").trim();
+      const formatVal = String(getExcelCol(row, ["format", "trainingformat", "mode"]) || excelFormat).trim();
+      const startDateRaw = getExcelCol(row, ["startdate", "start_date", "fromdate"]);
+      const endDateRaw = getExcelCol(row, ["enddate", "end_date", "todate"]);
+      const startDateVal = normalizeExcelDate(startDateRaw);
+      const endDateVal = normalizeExcelDate(endDateRaw);
+      const batchDateRaw = getExcelCol(row, ["batchdate", "batch_date", "daterange", "date", "dates"]);
+      const batchDateVal = batchDateRaw
+        ? String(batchDateRaw).trim()
+        : startDateVal && endDateVal
+        ? `${startDateVal} to ${endDateVal}`
+        : startDateVal || "Sep 15 - Sep 18, 2026";
+
+      const timeVal = String(getExcelCol(row, ["time", "timeslot", "time_slot"]) || excelTimeSlot || "09:00 AM - 05:00 PM").trim();
+      const tzVal = String(getExcelCol(row, ["timezone", "tz"]) || excelTimezone).trim();
+      const priceRaw = getExcelCol(row, ["price", "fee", "cost", "amount"]);
+      const priceVal = priceRaw !== "" ? Number(String(priceRaw).replace(/[^0-9.]/g, "")) : undefined;
+      const seatsVal = parseInt(getExcelCol(row, ["seatsleft", "seats_left", "seats"]) || 8, 10) || 8;
+      const statusVal = String(getExcelCol(row, ["status", "batchstatus", "batch_status"]) || "Open").trim();
+      const dayTypeVal = String(getExcelCol(row, ["daytype", "day_type", "track", "days"]) || "Weekday (Mon-Thu)").trim();
+
+      const timeParts = timeVal.split(/[-–]/).map((t) => t.trim());
       const payload = {
-        course_id: targetCourseId,
-        country: excelCountry,
+        course_id: rowCourseId,
+        country: countryVal,
         city: cityVal,
-        format: excelFormat,
+        format: formatVal,
+        start_date: /^\d{4}-\d{2}-\d{2}$/.test(startDateVal) ? startDateVal : null,
+        end_date: /^\d{4}-\d{2}-\d{2}$/.test(endDateVal) ? endDateVal : null,
         batch_date: batchDateVal,
-        timezone: excelTimezone,
-        start_time: "09:00 AM",
-        end_time: "05:00 PM",
+        date_range: batchDateVal,
+        time: timeVal,
+        start_time: timeParts[0] || "09:00 AM",
+        end_time: timeParts[1] || "05:00 PM",
+        timezone: tzVal,
         day_type: dayTypeVal,
-        seats_left: parseInt(seatsVal) || 8,
-        status: statusVal
+        seats_left: seatsVal,
+        status: statusVal,
+        ...(priceVal !== undefined && !isNaN(priceVal) ? { price: priceVal } : {})
       };
 
+      let existingId = rowIdVal ? parseInt(rowIdVal, 10) : null;
+      if (!existingId) {
+        const matchExisting = schedules.find(
+          (s) =>
+            Number(s.course_id) === Number(rowCourseId) &&
+            String(s.format || "").toLowerCase() === formatVal.toLowerCase() &&
+            String(s.city || "").toLowerCase() === cityVal.toLowerCase() &&
+            String(s.batch_date || s.date_range || "").toLowerCase() === batchDateVal.toLowerCase()
+        );
+        if (matchExisting) existingId = matchExisting.id;
+      }
+
       try {
-        const res = await fetch(`${apiUrl}/admin/schedules`, {
-          method: 'POST',
+        const url = existingId ? `${apiUrl}/admin/schedules/${existingId}` : `${apiUrl}/admin/schedules`;
+        const method = existingId ? 'PUT' : 'POST';
+        const res = await fetch(url, {
+          method,
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
           body: JSON.stringify(payload)
         });
-        if (res.ok) successCount++;
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.status === 'success') {
+          if (existingId) updatedCount++;
+          else createdCount++;
+        } else {
+          rowErrors.push(`Row ${i + 1}: ${data.message || `HTTP ${res.status}`}`);
+        }
       } catch (err) {
-        console.error("Failed to insert row", payload, err);
+        rowErrors.push(`Row ${i + 1}: ${err.message || "Network error"}`);
       }
     }
 
@@ -1453,7 +1571,11 @@ export default function AdminDashboard() {
     setIsExcelModalOpen(false);
     setExcelFile(null);
     setExcelPreviewData([]);
-    showSaveToast(`Bulk Import Complete! ${successCount} Batch Schedules Published Successfully! 📊⚡`);
+    if (rowErrors.length > 0) {
+      alert(`Excel Import Finished:\nCreated: ${createdCount}\nUpdated: ${updatedCount}\nFailed (${rowErrors.length}):\n${rowErrors.slice(0, 5).join("\n")}`);
+    } else {
+      showSaveToast(`Excel Import Complete! ${createdCount} Created, ${updatedCount} Updated! 📊⚡`);
+    }
     fetchAdminData();
   };
 
