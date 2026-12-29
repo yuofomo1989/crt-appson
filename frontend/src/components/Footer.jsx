@@ -36,6 +36,35 @@ export default function Footer({ siteSettings: propSettings } = {}) {
   });
 
   useEffect(() => {
+    const rawScripts = siteSettings?.footer_scripts;
+    if (!rawScripts || typeof document === "undefined") return;
+    const containerId = "cp-dynamic-footer-scripts";
+    const prev = document.getElementById(containerId);
+    if (prev) prev.remove();
+
+    const wrapper = document.createElement("div");
+    wrapper.id = containerId;
+    wrapper.style.display = "none";
+
+    const temp = document.createElement("div");
+    temp.innerHTML = rawScripts;
+    const scriptTags = temp.querySelectorAll("script");
+    if (scriptTags.length > 0) {
+      scriptTags.forEach((orig) => {
+        const s = document.createElement("script");
+        Array.from(orig.attributes).forEach((attr) => s.setAttribute(attr.name, attr.value));
+        if (orig.textContent) s.textContent = orig.textContent;
+        wrapper.appendChild(s);
+      });
+    } else if (rawScripts.trim()) {
+      const s = document.createElement("script");
+      s.textContent = rawScripts;
+      wrapper.appendChild(s);
+    }
+    document.body.appendChild(wrapper);
+  }, [siteSettings?.footer_scripts]);
+
+  useEffect(() => {
     if (propSettings && Object.keys(propSettings).length > 0) {
       setSiteSettings(prev => ({ ...prev, ...propSettings }));
     }

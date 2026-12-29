@@ -6249,6 +6249,18 @@ export default function AdminDashboard() {
                     />
                   </div>
 
+                  <div className="space-y-1.5">
+                    <label className="text-slate-400 font-bold">Footer Tracking Scripts (Google Analytics / AdWords / GTM)</label>
+                    <textarea
+                      rows={4}
+                      placeholder="Paste <script>...</script> tags here (applies to footer across all pages)"
+                      value={siteSettings.footer_scripts || ''}
+                      onChange={(e) => setSiteSettings({ ...siteSettings, footer_scripts: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-emerald-300 font-mono text-xs outline-none focus:border-brand-orange"
+                    ></textarea>
+                    <p className="text-[11px] text-slate-500">All scripts added here are automatically injected into the footer on every page.</p>
+                  </div>
+
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div className="space-y-1.5">
                       <label className="text-slate-400 font-bold">Footer Support Email</label>

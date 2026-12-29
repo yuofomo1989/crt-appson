@@ -613,9 +613,27 @@ export async function getLeads() {
 }
 
 export async function saveLead(leadData) {
+  const dbRes = await queryDb(
+    `INSERT INTO leads (name, email, phone, course, training_format, status, notes, created_at, updated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,NOW(),NOW()) RETURNING *`,
+    [
+      leadData.name || leadData.full_name || 'Visitor',
+      leadData.email || '',
+      leadData.phone || '',
+      leadData.course || 'General Enquiry',
+      leadData.training_format || leadData.format || 'Consultation',
+      leadData.status || 'new',
+      leadData.message || leadData.notes || '',
+    ]
+  );
   const leads = await getLeads();
-  const newLead = { ...leadData, id: Date.now(), created_at: new Date().toISOString() };
-  leads.unshift(newLead);
+  const newLead =
+    dbRes.success && dbRes.rows[0]
+      ? dbRes.rows[0]
+      : { ...leadData, id: Date.now(), created_at: new Date().toISOString() };
+  if (!dbRes.success) {
+    leads.unshift(newLead);
+  }
   memoryLeads = leads;
   try {
     fs.writeFileSync(getDbFilePath('leads_db.json'), JSON.stringify(leads, null, 2), 'utf-8');
@@ -624,6 +642,10 @@ export async function saveLead(leadData) {
 }
 
 export async function updateLeadStatus(id, newStatus, notes = null) {
+  await queryDb(
+    `UPDATE leads SET status = COALESCE($1, status), notes = COALESCE($2, notes), updated_at = NOW() WHERE id = $3`,
+    [newStatus ?? null, notes ?? null, parseInt(id)]
+  );
   const leads = await getLeads();
   const lead = leads.find(l => String(l.id) === String(id));
   if (lead) {
@@ -639,6 +661,7 @@ export async function updateLeadStatus(id, newStatus, notes = null) {
 }
 
 export async function deleteLead(id) {
+  await queryDb('DELETE FROM leads WHERE id = $1', [parseInt(id)]);
   let leads = await getLeads();
   const initialLen = leads.length;
   leads = leads.filter(l => String(l.id) !== String(id));
@@ -649,7 +672,7 @@ export async function deleteLead(id) {
     } catch (e) {}
     return true;
   }
-  return false;
+  return true;
 }
 
 // Orders
@@ -670,21 +693,42 @@ export async function getOrders() {
 }
 
 export async function saveOrder(orderData) {
+  const orderNumber = orderData.order_number || `CP-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+  const customerName = orderData.customer_name || orderData.full_name || 'Student';
+  const customerEmail = orderData.customer_email || orderData.email || '';
+  const customerPhone = orderData.customer_phone || orderData.phone || '';
+  const courseTitle = orderData.course_title || orderData.course || 'Certification Training';
+  const formatVal = orderData.format || 'Live Online Classroom';
+  const amountVal = Number(orderData.amount || orderData.price || 0);
+  const paymentStatus = orderData.payment_status || 'completed';
+  const paymentMethod = orderData.payment_method || 'Credit Card';
+
+  const dbRes = await queryDb(
+    `INSERT INTO orders (order_number, customer_name, customer_email, customer_phone, course_title, format, amount, payment_status, payment_method, created_at, updated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,NOW(),NOW()) RETURNING *`,
+    [orderNumber, customerName, customerEmail, customerPhone, courseTitle, formatVal, amountVal, paymentStatus, paymentMethod]
+  );
+
   const orders = await getOrders();
-  const newOrder = {
-    id: Date.now(),
-    order_number: orderData.order_number || `CP-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-    customer_name: orderData.customer_name || orderData.full_name || 'Student',
-    customer_email: orderData.customer_email || orderData.email || '',
-    customer_phone: orderData.customer_phone || orderData.phone || '',
-    course_title: orderData.course_title || orderData.course || 'Certification Training',
-    format: orderData.format || 'Live Online Classroom',
-    amount: orderData.amount || orderData.price || 0,
-    payment_status: orderData.payment_status || 'completed',
-    payment_method: orderData.payment_method || 'Credit Card',
-    created_at: new Date().toISOString()
-  };
-  orders.unshift(newOrder);
+  const newOrder =
+    dbRes.success && dbRes.rows[0]
+      ? dbRes.rows[0]
+      : {
+          id: Date.now(),
+          order_number: orderNumber,
+          customer_name: customerName,
+          customer_email: customerEmail,
+          customer_phone: customerPhone,
+          course_title: courseTitle,
+          format: formatVal,
+          amount: amountVal,
+          payment_status: paymentStatus,
+          payment_method: paymentMethod,
+          created_at: new Date().toISOString(),
+        };
+  if (!dbRes.success) {
+    orders.unshift(newOrder);
+  }
   memoryOrders = orders;
   try {
     fs.writeFileSync(getDbFilePath('orders_db.json'), JSON.stringify(orders, null, 2), 'utf-8');
@@ -693,6 +737,10 @@ export async function saveOrder(orderData) {
 }
 
 export async function updateOrderStatus(id, newStatus) {
+  await queryDb(
+    `UPDATE orders SET payment_status = $1, updated_at = NOW() WHERE id = $2 OR order_number = $3`,
+    [newStatus, isNaN(Number(id)) ? -1 : parseInt(id), String(id)]
+  );
   const orders = await getOrders();
   const order = orders.find(o => String(o.id) === String(id) || o.order_number === String(id));
   if (order) {
@@ -707,17 +755,17 @@ export async function updateOrderStatus(id, newStatus) {
 }
 
 export async function deleteOrder(id) {
+  await queryDb(
+    `DELETE FROM orders WHERE id = $1 OR order_number = $2`,
+    [isNaN(Number(id)) ? -1 : parseInt(id), String(id)]
+  );
   let orders = await getOrders();
-  const initialLen = orders.length;
   orders = orders.filter(o => String(o.id) !== String(id) && o.order_number !== String(id));
   memoryOrders = orders;
-  if (orders.length !== initialLen) {
-    try {
-      fs.writeFileSync(getDbFilePath('orders_db.json'), JSON.stringify(orders, null, 2), 'utf-8');
-    } catch (e) {}
-    return true;
-  }
-  return false;
+  try {
+    fs.writeFileSync(getDbFilePath('orders_db.json'), JSON.stringify(orders, null, 2), 'utf-8');
+  } catch (e) {}
+  return true;
 }
 
 // Users
